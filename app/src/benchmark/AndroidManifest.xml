@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <profileable android:shell="true" />
+        <!-- Synthetic fixture helper exists ONLY in the isolated benchmark variant. -->
+        <activity android:name="app.daftar.benchmark.PerformanceFixtureActivity"
+            android:exported="true" android:excludeFromRecents="true" />
+    </application>
+</manifest>

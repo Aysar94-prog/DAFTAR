@@ -1,0 +1,32 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+*.keystore
+*.jks
+
+# Local-only planner/tool folders when a Git repository is explicitly authorized.
+.ai-planner/
+.claude/
+
+# Local artifacts are stored outside the source tree.
+/outputs/
+
+# Keep local project instructions, planning/evidence, and CI configuration out of the source-only remote.
+/AGENTS.md
+/CLAUDE.md
+/docs/
+/.github/
+
+# Local diagnostic cheque photos and the probe test that depends on them are private data.
+/core/data/src/androidTest/assets/ocr_probe/
+/core/data/src/androidTest/kotlin/app/daftar/data/ocr/OcrDateRegionVisualProbeTest.kt
+
+# Local device-specific verification helpers contain this phone's serial/network identity.
+/scripts/analyze-performance.py
+/scripts/runner/
+/scripts/verify-backup-phase.ps1
+/scripts/verify-performance.ps1

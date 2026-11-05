@@ -1,0 +1,24 @@
+<resources>
+    <string name="restore_title">استعادة من نسخة مشفّرة</string>
+    <string name="restore_pick">اختيار ملف النسخة</string>
+    <string name="restore_created">تاريخ النسخة: %1$s</string>
+    <string name="restore_inspect">فحص النسخة</string>
+    <string name="restore_decrypting">فك التشفير…</string>
+    <string name="restore_documents">التحقق من المستندات…</string>
+    <string name="restore_validating">فحص سلامة البيانات…</string>
+    <string name="restore_summary">الحركات: %1$d · الديون: %2$d · الشيكات: %3$d · المستندات: %4$d</string>
+    <string name="restore_replace_warning">ستُستبدل كل بياناتك الحالية</string>
+    <string name="restore_type_replace">اكتب «استبدل» للتأكيد</string>
+    <string name="restore_export_first">صدّر بياناتك الحالية أولًا</string>
+    <string name="restore_action">الاستعادة</string>
+    <string name="restore_committing">جاري استعادة بياناتك… سيُعاد فتح دفتر لإكمال الاستعادة بأمان.</string>
+    <string name="restore_continue">متابعة الاستعادة</string>
+    <string name="restore_newer">هذه النسخة من إصدار أحدث من دفتر — حدّث التطبيق</string>
+    <string name="restore_space">المساحة غير كافية للاستعادة</string>
+    <string name="restore_integrity_failed">فشل فحص السلامة — لم يتغير شيء</string>
+    <string name="restore_failed">تعذّرت الاستعادة. أعد المحاولة.</string>
+    <string name="restore_cleanup_pending">تعذّر حذف بعض الملفات المؤقتة. سيُعاد تنظيفها عند فتح دفتر.</string>
+    <string name="restore_restart_pending">أغلق دفتر وافتحه لإكمال الاستعادة، أو اضغط متابعة.</string>
+    <string name="restore_success">اكتملت الاستعادة</string>
+    <string name="restore_start_fresh">بدء جديد</string>
+</resources>

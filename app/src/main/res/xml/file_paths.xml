@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only two narrow paths are shareable through the FileProvider (06 §10):
+     the camera capture target and temporary decrypted share copies. The encrypted store is never exposed. -->
+<paths>
+    <files-path name="capture" path="attachments/capture/" />
+    <cache-path name="share" path="share/" />
+</paths>

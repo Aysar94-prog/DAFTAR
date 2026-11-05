@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M03-P04: timeline (SCR-10), calendar and agenda (SCR-12). -->
+<resources>
+    <string name="view_list">قائمة</string>
+    <string name="view_timeline">خط زمني</string>
+    <string name="view_summary">ملخص</string>
+    <string name="view_calendar">تقويم</string>
+    <string name="view_agenda">أجندة</string>
+
+    <string name="timeline_filter_actual">فعلي</string>
+    <string name="timeline_filter_upcoming">قادم</string>
+    <string name="timeline_today">اليوم</string>
+    <string name="timeline_upcoming">قادم</string>
+    <string name="timeline_due_today">مستحق اليوم</string>
+    <string name="timeline_overdue">متأخر</string>
+    <string name="timeline_done">تم</string>
+    <string name="timeline_empty">لا أحداث بعد. سجّل مصروفاً أو أضف فاتورة.</string>
+    <string name="badge_source_obligation">التزام</string>
+    <string name="badge_source_check">شيك</string>
+    <string name="badge_source_debt">دين</string>
+
+    <string name="calendar_prev">الشهر السابق</string>
+    <string name="calendar_next">الشهر التالي</string>
+    <string name="calendar_day_empty">لا استحقاقات في هذا اليوم.</string>
+    <string name="agenda_empty">لا استحقاقات قادمة.</string>
+    <string name="month_checks_total">إجمالي شيكات الشهر: %1$s</string>
+    <string name="month_check_row">%1$s — %2$s%3$s</string>
+    <string-array name="weekday_short_from_saturday">
+        <item>سبت</item>
+        <item>أحد</item>
+        <item>اثنين</item>
+        <item>ثلاثاء</item>
+        <item>أربعاء</item>
+        <item>خميس</item>
+        <item>جمعة</item>
+    </string-array>
+    <plurals name="count_bills">
+        <item quantity="zero">لا فواتير</item>
+        <item quantity="one">فاتورة</item>
+        <item quantity="two">فاتورتان</item>
+        <item quantity="few">%1$d فواتير</item>
+        <item quantity="many">%1$d فاتورة</item>
+        <item quantity="other">%1$d فاتورة</item>
+    </plurals>
+    <plurals name="count_installments">
+        <item quantity="zero">لا أقساط</item>
+        <item quantity="one">قسط</item>
+        <item quantity="two">قسطان</item>
+        <item quantity="few">%1$d أقساط</item>
+        <item quantity="many">%1$d قسطاً</item>
+        <item quantity="other">%1$d قسط</item>
+    </plurals>
+    <plurals name="count_checks">
+        <item quantity="zero">لا شيكات</item>
+        <item quantity="one">شيك</item>
+        <item quantity="two">شيكان</item>
+        <item quantity="few">%1$d شيكات</item>
+        <item quantity="many">%1$d شيكاً</item>
+        <item quantity="other">%1$d شيك</item>
+    </plurals>
+    <plurals name="count_debts">
+        <item quantity="zero">لا ديون</item>
+        <item quantity="one">دين</item>
+        <item quantity="two">دينان</item>
+        <item quantity="few">%1$d ديون</item>
+        <item quantity="many">%1$d ديناً</item>
+        <item quantity="other">%1$d دين</item>
+    </plurals>
+    <string name="and_join">و</string>
+    <plurals name="count_scheduled_income">
+        <item quantity="one">موعد دخل مجدول</item>
+        <item quantity="other">%d مواعيد دخل مجدول</item>
+    </plurals>
+</resources>

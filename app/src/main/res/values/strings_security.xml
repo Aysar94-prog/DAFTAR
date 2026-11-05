@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SCR-39 استعادة PIN -->
+    <string name="pin_recover_new_title">أنشئ رمز PIN جديداً</string>
+    <string name="pin_recover_prompt_title">تأكيد الهوية</string>
+    <string name="pin_recover_prompt_description">أكّد هويتك بقفل شاشة الجهاز لإنشاء رمز جديد.</string>
+    <string name="pin_recover_secure_body">الرمز يحمي فتح التطبيق ولا يشفّر بياناتك. أكّد هويتك بقفل الجهاز ثم أنشئ رمزاً جديداً، وتبقى بياناتك كما هي.</string>
+    <string name="pin_recover_confirm_device">أكّد بقفل الجهاز</string>
+    <string name="pin_recover_failed">لم يتم التأكيد بقفل الجهاز. حاول مرة أخرى.</string>
+    <string name="pin_recover_erase_body">جهازك بلا قفل شاشة، فلا يمكن التحقق من هويتك. الطريق الوحيد هو حذف كل بيانات دفتر من هذا الجهاز نهائياً والبدء من جديد، ثم الاستعادة من نسخة مشفّرة إن كانت لديك.</string>
+    <string name="pin_recover_erase_label">اكتب «%1$s» للتأكيد</string>
+    <string name="pin_recover_erase_action">حذف كل البيانات</string>
+
+    <!-- SCR-38 الأمان والخصوصية -->
+    <string name="settings_security">الأمان والخصوصية</string>
+    <string name="security_change_pin">تغيير رمز PIN</string>
+    <string name="security_enable_pin">تفعيل رمز PIN (غير مفعّل حالياً)</string>
+    <string name="security_change_current_title">أدخل رمزك الحالي</string>
+    <string name="security_change_new_title">أدخل الرمز الجديد</string>
+    <string name="security_pin_changed">تم تغيير الرمز</string>
+    <string name="security_timeout_title">مهلة القفل</string>
+    <string name="security_timeout_immediate">فوراً عند الخروج من التطبيق</string>
+    <string name="security_timeout_one_minute">بعد دقيقة</string>
+    <string name="security_timeout_five_minutes">بعد 5 دقائق</string>
+    <string name="security_screen_privacy">منع لقطات الشاشة وإخفاء معاينة التطبيقات الأخيرة</string>
+    <string name="security_screen_privacy_hint">يُنصح بإبقائه مفعّلاً لحماية بياناتك المالية.</string>
+    <string name="security_hide_amounts">إخفاء المبالغ في الإشعارات</string>
+</resources>

@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M02-P03: onboarding currency, entry form, transactions, categories, settings (05 §6). -->
+<resources>
+    <!-- Common actions -->
+    <string name="action_save">حفظ</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_ok">موافق</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_restore">استعادة</string>
+    <string name="action_undo">تراجع</string>
+    <string name="saved_message">تم الحفظ</string>
+    <string name="quick_add_more_soon">الشيكات والمستندات تأتي في مراحل لاحقة.</string>
+    <string name="dir_in">داخل</string>
+    <string name="dir_out">خارج</string>
+
+    <!-- 05 §3 classification labels -->
+    <string name="class_income">دخل</string>
+    <string name="class_principal_in">أصل قرض مستلَم</string>
+    <string name="class_expense">مصروف</string>
+    <string name="class_principal_out">أصل قرض مدفوع</string>
+    <string name="class_other_outflow">دفعة أخرى — للمراجعة</string>
+    <string name="badge_review">للمراجعة</string>
+    <string name="badge_assumed">مدفوع افتراضياً</string>
+
+    <!-- SCR-04 -->
+    <string name="setup_currency_title">اختر عملتك</string>
+    <string name="setup_currency_hint">ستكون العملة الافتراضية لمصاريفك ودخلك. يمكنك إضافة عملات أخرى لاحقاً.</string>
+    <string name="setup_opening_label">كم لديك الآن؟ (%1$s، اختياري)</string>
+    <string name="setup_opening_hint">اكتب المال المتوفر لديك اليوم؛ يمكنك تعديله لاحقاً. هذا ليس دخلاً.</string>
+    <string name="setup_in_debt">الرصيد بالسالب (أنا مدين)</string>
+    <string name="setup_finish">ابدأ استخدام دفتر</string>
+
+    <!-- Amount errors (02 §12) -->
+    <string name="amount_err_empty">اكتب المبلغ</string>
+    <string name="amount_err_nan">المبلغ غير صحيح</string>
+    <string name="amount_err_decimals">خانات عشرية أكثر مما تسمح به هذه العملة</string>
+    <string name="amount_err_positive">المبلغ يجب أن يكون أكبر من صفر</string>
+    <string name="amount_err_large">المبلغ أكبر من الحد المسموح</string>
+
+    <!-- SCR-07 -->
+    <string name="form_amount_label">المبلغ بـ%1$s</string>
+    <string name="form_category">الفئة</string>
+    <string name="form_date">التاريخ</string>
+    <string name="form_note">ملاحظة (اختياري)</string>
+    <string name="form_schedule_income">جدولة هذا الدخل</string>
+    <string name="form_schedule_frequency">يتكرر</string>
+    <string name="form_schedule_first_date">تاريخ أول دفعة: %1$s</string>
+    <string name="form_err_schedule_date">اختر تاريخ أول دفعة اليوم أو بعده.</string>
+    <string name="form_attachments">المرفقات (%1$d)</string>
+    <string name="form_edit_title">تعديل الحركة</string>
+    <string name="date_today">اليوم</string>
+    <string name="date_yesterday">أمس</string>
+    <string name="attach_photo">صورة</string>
+    <string name="attach_file">ملف</string>
+    <string name="attach_camera">كاميرا</string>
+    <string name="attach_importing">جاري نسخ المستند إلى دفتر…</string>
+    <string name="attach_reused_existing">هذا المستند موجود مسبقاً في دفتر، فرُبطت النسخة الموجودة.</string>
+    <string name="form_err_category">اختر فئة</string>
+    <string name="form_err_future">للمال المستقبلي أنشئ فاتورة أو التزاماً (قريباً). الحركة الفعلية لا تكون بتاريخ مستقبلي.</string>
+    <string name="form_err_currency">هذه العملة غير مفعّلة</string>
+    <string name="form_err_stale">تغيّرت هذه الحركة؛ أعد فتحها وحاول مجدداً.</string>
+    <string name="form_err_save">تعذّر الحفظ. حاول مجدداً.</string>
+    <string name="form_err_attachment">تعذّر إرفاق المستند.</string>
+    <string name="form_possible_duplicate">هل هذه مكررة؟ سجّلت حركة مشابهة قبل قليل. يمكنك الحفظ على أي حال.</string>
+
+    <!-- SCR-06 / 08 / 09 -->
+    <string name="tx_deleted">المحذوفات</string>
+    <string name="tx_search">بحث في الملاحظات والفئات</string>
+    <string name="tx_empty">لا حركات بعد. اضغط + لتسجيل أول مصروف.</string>
+    <string name="tx_no_results">لا نتائج لهذا البحث</string>
+    <string name="tx_day_in">داخل: %1$s</string>
+    <string name="tx_day_out">خارج: %1$s</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_principal">أصل قروض</string>
+    <string name="filter_review">للمراجعة</string>
+    <string name="detail_type">النوع: %1$s</string>
+    <string name="detail_category">الفئة: %1$s</string>
+    <string name="detail_date">التاريخ: %1$s</string>
+    <string name="detail_note">ملاحظة: %1$s</string>
+    <string name="detail_documents">المستندات: %1$d</string>
+    <string name="detail_corrected_from">صُحّحت من: %1$s</string>
+    <string name="detail_reversed">محذوفة — لا تدخل في أي مجموع</string>
+    <string name="detail_reclassify">تغيير نوع الدفعة</string>
+    <string name="detail_error">تعذّر تنفيذ العملية.</string>
+    <string name="delete_title">حذف الحركة؟</string>
+    <string name="delete_body">ستُستبعد من رصيدك وتقاريرك، وتبقى في "المحذوفات" حيث يمكنك استعادتها. لا يُحذف شيء نهائياً.</string>
+    <string name="deleted_empty">لا يوجد محذوفات</string>
+
+    <!-- SCR-36 -->
+    <string name="categories_title">الفئات</string>
+    <string name="categories_add">إضافة فئة</string>
+    <string name="categories_rename">تعديل الاسم</string>
+    <string name="categories_name">اسم الفئة</string>
+    <string name="categories_archive">أرشفة (إخفاء من الإدخال الجديد)</string>
+    <string name="categories_unarchive">إلغاء الأرشفة</string>
+    <string name="categories_merge">دمج في فئة أخرى</string>
+    <string name="categories_merge_into">انقل كل حركات هذه الفئة إلى:</string>
+    <string name="categories_archived">مؤرشفة</string>
+    <string name="categories_locked">ثابتة</string>
+    <string name="categories_locked_hint">فئة "أخرى" لا تُحذف ولا تُؤرشف، لكن يمكن تعديل اسمها.</string>
+    <string name="cat_err_in_use">لهذه الفئة حركات سابقة فلا يمكن حذفها. يمكنك أرشفتها أو دمجها.</string>
+    <string name="cat_err_protected">هذه الفئة محمية.</string>
+    <string name="cat_err_name">اكتب اسم الفئة.</string>
+    <string name="cat_err_generic">تعذّر تنفيذ العملية.</string>
+    <string name="cat_err_budget">أدخل ميزانية صحيحة لعملة مفعّلة وفئة مصروف نشطة.</string>
+    <string name="category_budget_edit">ميزانية شهرية</string>
+    <string name="category_icon_edit">تغيير الرمز</string>
+    <string name="category_budget_title">ميزانية %1$s</string>
+    <string name="category_budget_amount">الحد الشهري</string>
+    <string name="category_budget_forward">تطبيقها على هذا الشهر والأشهر القادمة</string>
+    <string name="category_budget_hint">اترك التكرار غير محدد لتعديل هذا الشهر فقط. المصروف الفعلي لا يشمل المجدول.</string>
+    <string name="category_budget_invalid">أدخل مبلغاً صحيحاً واختر شهراً صالحاً.</string>
+    <string name="category_budget_status">الفعلي %1$s من %2$s · المتبقي %3$s · %4$d%%</string>
+    <string name="category_budget_expected">التزامات غير مسددة %1$s · المتوقع مع الفعلي %2$s</string>
+
+    <!-- Default categories (FR-CAT-01) -->
+    <string name="cat_salary">راتب</string>
+    <string name="cat_freelance">عمل حر</string>
+    <string name="cat_sales">مبيعات</string>
+    <string name="cat_gifts">هدايا</string>
+    <string name="cat_other_income">دخل آخر</string>
+    <string name="cat_food">طعام</string>
+    <string name="cat_fuel">وقود</string>
+    <string name="cat_transport">مواصلات</string>
+    <string name="cat_rent">إيجار</string>
+    <string name="cat_bills">فواتير</string>
+    <string name="cat_health">صحة</string>
+    <string name="cat_education">تعليم</string>
+    <string name="cat_shopping">تسوق</string>
+    <string name="cat_entertainment">ترفيه</string>
+    <string name="cat_fees">فوائد ورسوم</string>
+    <string name="cat_other_expense">مصروف آخر</string>
+
+    <!-- SCR-37 -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_currencies">العملات والرصيد الافتتاحي</string>
+    <string name="settings_local_only">بياناتك محفوظة على هذا الجهاز فقط ولا تُنسخ تلقائياً. التصدير المشفّر يأتي في مرحلة لاحقة.</string>
+    <string name="settings_add_currency">إضافة عملة</string>
+    <string name="settings_default_currency">العملة الافتراضية</string>
+    <string name="settings_opening_current">الرصيد الافتتاحي الحالي: %1$s</string>
+    <string name="settings_none">لا يوجد</string>
+    <string name="settings_opening_history_note">كل تعديل للرصيد الافتتاحي يُحفظ في السجل.</string>
+
+    <!-- Currency names (ISO 4217 set, OQ-06) -->
+    <string name="cur_jod">دينار أردني</string>
+    <string name="cur_ils">شيكل</string>
+    <string name="cur_sar">ريال سعودي</string>
+    <string name="cur_aed">درهم إماراتي</string>
+    <string name="cur_egp">جنيه مصري</string>
+    <string name="cur_kwd">دينار كويتي</string>
+    <string name="cur_qar">ريال قطري</string>
+    <string name="cur_bhd">دينار بحريني</string>
+    <string name="cur_omr">ريال عُماني</string>
+    <string name="cur_iqd">دينار عراقي</string>
+    <string name="cur_lbp">ليرة لبنانية</string>
+    <string name="cur_syp">ليرة سورية</string>
+    <string name="cur_mad">درهم مغربي</string>
+    <string name="cur_dzd">دينار جزائري</string>
+    <string name="cur_tnd">دينار تونسي</string>
+    <string name="cur_lyd">دينار ليبي</string>
+    <string name="cur_sdg">جنيه سوداني</string>
+    <string name="cur_yer">ريال يمني</string>
+    <string name="cur_mru">أوقية موريتانية</string>
+    <string name="cur_sos">شلن صومالي</string>
+    <string name="cur_djf">فرنك جيبوتي</string>
+    <string name="cur_kmf">فرنك قمري</string>
+    <string name="cur_usd">دولار أمريكي</string>
+    <string name="cur_eur">يورو</string>
+    <string name="cur_gbp">جنيه إسترليني</string>
+    <string name="cur_try">ليرة تركية</string>
+</resources>

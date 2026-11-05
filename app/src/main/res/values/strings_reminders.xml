@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M03-P03: reminders (07 §5), notification permission (SCR-42) and reminder settings. -->
+<resources>
+    <string name="channel_due_reminders">تذكيرات الاستحقاق</string>
+    <string name="channel_assumed_payments">دفعات مفترضة</string>
+    <string name="reminder_title">%1$s</string>
+    <string name="reminder_public_title">لديك استحقاق قريب</string>
+    <string name="reminder_due_tomorrow">يستحق غداً</string>
+    <string name="reminder_due_in_days">يستحق بعد %1$d أيام</string>
+    <string name="reminder_text_amount">%1$s — %2$s</string>
+    <string name="reminder_summary_title">استحقاقات قريبة</string>
+    <plurals name="reminder_summary">
+        <item quantity="zero">لا استحقاقات قريبة</item>
+        <item quantity="one">لديك استحقاق قريب</item>
+        <item quantity="two">لديك استحقاقان قريبان</item>
+        <item quantity="few">لديك %1$d استحقاقات قريبة</item>
+        <item quantity="many">لديك %1$d استحقاقاً قريباً</item>
+        <item quantity="other">لديك %1$d استحقاق قريب</item>
+    </plurals>
+
+    <string name="permission_title">التذكيرات</string>
+    <string name="permission_body">لنذكّرك قبل موعد الاستحقاق، اسمح بالإشعارات. لا تظهر المبالغ على شاشة القفل.</string>
+    <string name="permission_allow">السماح بالإشعارات</string>
+    <string name="permission_later">لاحقاً</string>
+    <string name="reminders_off_badge">التذكيرات معطلة — لن تصلك إشعارات الاستحقاق.</string>
+    <string name="reminders_open_settings">فتح إعدادات الإشعارات</string>
+
+    <string name="settings_reminders">التذكيرات</string>
+    <string name="reminder_settings_defaults">التذكيرات الافتراضية للالتزامات الجديدة</string>
+    <string name="reminder_settings_time">وقت التذكير: %1$s</string>
+    <string name="reminder_settings_change_time">تغيير الوقت</string>
+    <string name="reminder_settings_hide_amounts">إخفاء المبالغ في الإشعارات</string>
+    <string name="reminder_settings_enabled">الإشعارات مسموحة.</string>
+    <string name="reminder_settings_battery">قد يؤخر توفير البطارية في بعض الأجهزة وصول التذكير. إذا تأخرت التذكيرات، اسمح لدفتر بالعمل في الخلفية من إعدادات البطارية في جهازك.</string>
+</resources>

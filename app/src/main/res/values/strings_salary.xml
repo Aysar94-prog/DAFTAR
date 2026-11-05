@@ -1,0 +1,31 @@
+<resources>
+    <string name="schedules_settings_entry">الجداول</string>
+    <string name="schedules_settings_title">الجداول المتكررة</string>
+    <string name="schedules_choose_type">ماذا تريد أن تجدول؟</string>
+    <string name="schedules_income">جدولة دخل</string>
+    <string name="schedules_expense">جدولة مصروف</string>
+    <string name="schedules_bill_empty">لا توجد فواتير مجدولة بعد.</string>
+    <string name="schedules_bill_card">%1$s · %2$d موعد · %3$s</string>
+    <string name="schedules_bill_view">عرض أول فاتورة مستحقة: %1$s</string>
+    <string name="schedules_add_bill">إضافة فاتورة مجدولة</string>
+    <string name="salary_schedule_title">الراتب المجدول</string>
+    <string name="salary_schedule_description">أضف دخلاً تلقائياً في موعد تختاره. يمكنك تعديل دفعة واحدة دون تغيير الجدول المعتاد.</string>
+    <string name="salary_amount">مبلغ الدخل</string>
+    <string name="salary_currency">العملة: %1$s</string>
+    <string name="salary_monthly">شهري</string>
+    <string name="salary_weekly">أسبوعي</string>
+    <string name="salary_yearly">سنوي</string>
+    <string name="salary_next_date_label">موعد الدفعة القادمة: %1$s</string>
+    <string name="salary_one_time_change">تعديل هذه الدفعة فقط</string>
+    <string name="salary_override_amount">مبلغ مختلف لهذه الدفعة (اختياري)</string>
+    <string name="salary_override_date_label">تاريخ مختلف لهذه الدفعة: %1$s</string>
+    <string name="salary_unchanged">دون تغيير</string>
+    <string name="salary_amount_error">أدخل مبلغاً صحيحاً أكبر من صفر</string>
+    <string name="salary_date_error">اختر تاريخ الدفعة القادمة اليوم أو بعده</string>
+    <string name="salary_override_error">المبلغ المختلف غير صحيح</string>
+    <string name="salary_override_period_error">يجب أن يبقى تاريخ التعديل ضمن فترة الدفعة القادمة</string>
+    <string name="salary_clear_override">إلغاء تعديل الدفعة القادمة</string>
+    <string name="salary_saved">تم حفظ جدول الدخل</string>
+    <string name="salary_enabled">الجدول مفعّل</string>
+    <string name="salary_disabled">الجدول متوقف</string>
+</resources>

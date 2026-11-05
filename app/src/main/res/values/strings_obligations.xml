@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M03-P02: Upcoming (SCR-11), archive, obligation form (SCR-13), details (SCR-14) and payment sheet (SCR-15). -->
+<resources>
+    <string name="upcoming_archive">الأرشيف (%1$d)</string>
+    <string name="upcoming_empty">لا التزامات قادمة. أضف شيكاً أو فاتورة لتصلك تذكيرات</string>
+    <string name="upcoming_overdue">متأخر منذ %1$s</string>
+    <string name="upcoming_due_today">مستحق اليوم</string>
+    <string name="upcoming_announce">قادم</string>
+    <string name="upcoming_section_due">متأخر / مستحق اليوم</string>
+    <string name="upcoming_section_week">هذا الأسبوع</string>
+    <string name="upcoming_section_month">هذا الشهر</string>
+    <string name="upcoming_section_later">لاحقاً</string>
+    <string name="upcoming_filter_checks">شيكات</string>
+    <string name="upcoming_filter_debts">ديون عليّ</string>
+
+    <string name="obligation_type_bill">فاتورة</string>
+    <string name="obligation_type_installment">قسط</string>
+    <string name="obligation_type_bill_plural">فواتير</string>
+    <string name="obligation_type_installment_plural">أقساط</string>
+    <string name="obligation_status_pending">معلّق</string>
+    <string name="obligation_status_postponed">مؤجل</string>
+    <string name="obligation_status_paid">مدفوع</string>
+    <string name="obligation_status_cancelled">ملغى</string>
+
+    <string name="archive_title">أرشيف الالتزامات</string>
+    <string name="archive_empty">لا التزامات مدفوعة أو ملغاة بعد.</string>
+    <string name="quick_bill">فاتورة / قسط</string>
+
+    <string name="obligation_title">الاسم</string>
+    <string name="obligation_series">سلسلة أقساط</string>
+    <string name="obligation_bill_schedule">جدولة الفاتورة</string>
+    <string name="obligation_entered_each">أدخلت: مبلغ القسط</string>
+    <string name="obligation_entered_total">أدخلت: الإجمالي</string>
+    <string name="obligation_expected_amount">المبلغ المتوقع (%1$s)</string>
+    <string name="obligation_count">عدد الأقساط (حتى 120)</string>
+    <string name="obligation_bill_count">عدد الفواتير المتكررة (حتى 120)</string>
+    <string name="frequency_monthly">شهري</string>
+    <string name="frequency_weekly">أسبوعي</string>
+    <string name="obligation_series_preview">%1$d قسطاً من %2$s، الأخير %3$s</string>
+    <string name="obligation_bill_schedule_preview">%1$d فاتورة، كل منها %2$s</string>
+    <string name="obligation_first_due">تاريخ أول قسط</string>
+    <string name="obligation_bill_first_due">تاريخ أول فاتورة</string>
+    <string name="obligation_due_date">تاريخ الاستحقاق</string>
+    <string name="obligation_old_date_warning">تاريخ الاستحقاق أقدم من سنة. تأكد منه.</string>
+    <string name="obligation_reminders">التذكيرات</string>
+    <string name="reminder_days_before">قبل %1$d يوم</string>
+    <string name="obligation_loan_guidance">هل هذا سداد قرض نقدي؟ سجّله كدين عليّ لتبقى تقاريرك صحيحة.</string>
+    <string name="obligation_loan_convert_soon">تسجيله كدين (يتوفر مع الديون)</string>
+    <string name="obligation_err_title">أدخل اسماً للالتزام.</string>
+    <string name="obligation_err_count">عدد الأقساط بين 1 و120.</string>
+    <string name="obligation_err_date_far">التاريخ أبعد من 10 سنوات.</string>
+
+    <string name="obligation_detail_status">الحالة: %1$s</string>
+    <string name="obligation_detail_due">الاستحقاق: %1$s</string>
+    <string name="obligation_detail_original_due">الاستحقاق الأصلي: %1$s</string>
+    <string name="obligation_detail_series">القسط %1$d من %2$d</string>
+    <string name="obligation_detail_no_reminders">بلا تذكيرات</string>
+    <string name="obligation_detail_reminders">التذكير قبل: %1$s يوم</string>
+    <string name="obligation_postpone_history">سجل التأجيلات</string>
+    <string name="obligation_postpone_entry">من %1$s إلى %2$s</string>
+    <string name="obligation_pay">تسجيل الدفع</string>
+    <string name="obligation_postpone">تأجيل</string>
+    <string name="obligation_cancel">إلغاء الالتزام</string>
+    <string name="obligation_view_movement">عرض الحركة</string>
+    <string name="obligation_undo_payment">التراجع عن الدفع</string>
+    <string name="obligation_cancel_title">إلغاء الالتزام؟</string>
+    <string name="obligation_cancel_body">لن تُسجَّل أي حركة، وينتقل الالتزام إلى الأرشيف.</string>
+    <string name="obligation_undo_title">التراجع عن الدفع؟</string>
+    <string name="obligation_undo_body">ستُعكس حركة الدفع ويعود الالتزام معلّقاً. يبقى السجل محفوظاً.</string>
+
+    <string name="obligation_pay_title">دفع: %1$s</string>
+    <string name="obligation_pay_note">سيُسجَّل مصروف واحد وتُغلق الفاتورة.</string>
+    <string name="obligation_pay_confirm">تأكيد الدفع</string>
+    <string name="obligation_already_paid">دُفع هذا الالتزام مسبقاً.</string>
+    <string name="obligation_err_invalid">لا يمكن تنفيذ هذا الإجراء في حالة الالتزام الحالية.</string>
+    <string name="obligation_err_pay_future">لا يمكن أن يكون تاريخ الدفع في المستقبل.</string>
+    <string name="obligation_err_same_date">اختر تاريخاً مختلفاً عن الحالي.</string>
+</resources>

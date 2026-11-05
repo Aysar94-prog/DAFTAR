@@ -1,0 +1,13 @@
+<resources>
+    <string name="ocr_api_title">احتياطي OCR عبر الإنترنت</string>
+    <string name="ocr_api_disclosure">اختياري ومعطّل افتراضياً. عند تفعيله، تُرسل قصاصة المبلغ أو صف التاريخ وحدها إلى OCR.space عبر اتصال مشفّر عند فشل القراءة المحلية. لا تُرسل صورة الشيك كاملة. راجع سياسة الخدمة قبل الاستخدام.</string>
+    <string name="ocr_api_enabled">مفعّل: استخدمه فقط عند فشل OCR المحلي</string>
+    <string name="ocr_api_disabled">معطّل: OCR المحلي فقط</string>
+    <string name="ocr_api_key_label">مفتاح OCR.space API</string>
+    <string name="ocr_api_key_configured">تم حفظ المفتاح مشفّراً على هذا الجهاز.</string>
+    <string name="ocr_api_key_saved">تم حفظ مفتاح API.</string>
+    <string name="ocr_api_key_removed">تم حذف مفتاح API وتعطيل الاحتياطي.</string>
+    <string name="ocr_api_key_error">تعذّر حفظ إعداد API بأمان.</string>
+    <string name="ocr_api_key_required">أدخل مفتاح API واحفظه قبل التفعيل.</string>
+    <string name="ocr_api_remove_key">حذف المفتاح</string>
+</resources>

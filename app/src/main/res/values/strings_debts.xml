@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M04-P02: debts tab (SCR-22), form (SCR-23), details (SCR-24), pay / apply sheet (SCR-25). -->
+<resources>
+    <string name="debts_receivable">لي</string>
+    <string name="debts_payable">عليّ</string>
+    <string name="debts_empty">لا ديون مسجلة</string>
+    <string name="debts_total_open">المتبقي المفتوح: %1$s</string>
+    <string name="debt_status_active">نشط</string>
+    <string name="debt_status_partial">مسدَّد جزئياً</string>
+    <string name="debt_status_closed">مغلق</string>
+    <string name="debt_status_closed_manual">مغلق يدوياً</string>
+    <string name="debt_remaining_of">%1$s متبقٍ من %2$s</string>
+
+    <string name="debt_type_cash_lent">أقرضته</string>
+    <string name="debt_type_cash_borrowed">اقترضت منه</string>
+    <string name="debt_type_credit_sale">بيع بالآجل</string>
+    <string name="debt_type_credit_purchase">شراء بالآجل</string>
+    <string name="quick_debt">دين</string>
+
+    <string name="debt_what_happened">ماذا حدث؟</string>
+    <string name="debt_q_lent">أقرضتُ شخصاً مالاً</string>
+    <string name="debt_q_borrowed">اقترضتُ مالاً</string>
+    <string name="debt_q_sale">بعتُ بالآجل</string>
+    <string name="debt_q_purchase">اشتريتُ بالآجل</string>
+    <string name="debt_counterparty">الشخص أو الجهة</string>
+    <string name="debt_date">التاريخ: %1$s</string>
+    <string name="debt_due_optional">الاستحقاق (اختياري)</string>
+    <string name="debt_no_due">بلا استحقاق</string>
+    <string name="debt_description">الوصف</string>
+    <string name="debt_pre_existing">المال انتقل قبل بدء استخدامي لدفتر</string>
+    <string name="debt_pre_existing_help">المبلغ مشمول في رصيدي الافتتاحي، فلن تُسجَّل حركة الآن.</string>
+    <string name="debt_impact_out">سيخرج %1$s من رصيدك المسجَّل كأصل قرض (لن يُحسب مصروفاً).</string>
+    <string name="debt_impact_in">سيدخل %1$s إلى رصيدك المسجَّل كأصل قرض (لن يُحسب دخلاً).</string>
+    <string name="debt_impact_pre">لن يتغير رصيدك الآن؛ المبلغ مشمول في رصيدك الافتتاحي.</string>
+    <string name="debt_impact_expense">لن يتغير رصيدك الآن؛ سيُحسب مصروفاً عند الدفع.</string>
+    <string name="debt_impact_income">لن يتغير رصيدك الآن؛ سيُحسب دخلاً عند التحصيل.</string>
+    <string name="debt_err_type">اختر ماذا حدث.</string>
+    <string name="debt_err_counterparty">أدخل اسم الشخص أو الجهة.</string>
+    <string name="debt_err_future">لا يمكن أن يكون تاريخ انتقال المال في المستقبل.</string>
+
+    <string name="debt_remaining">المتبقي</string>
+    <string name="debt_original">الأصلي: %1$s</string>
+    <string name="debt_status_line">الحالة: %1$s</string>
+    <string name="debt_type_line">النوع: %1$s</string>
+    <string name="debt_due_line">الاستحقاق: %1$s</string>
+    <string name="debt_manual_reason">سبب الإغلاق: %1$s</string>
+    <string name="debt_payments">سجل الدفعات</string>
+    <string name="debt_no_payments">لا دفعات بعد.</string>
+    <string name="debt_source_payment">دفعة</string>
+    <string name="debt_source_check">شيك</string>
+    <string name="debt_payment_reversed">معكوسة</string>
+    <string name="debt_linked_checks">الشيكات المرتبطة</string>
+    <string name="debt_no_linked_checks">لا شيكات مرتبطة.</string>
+    <string name="debt_settle_receivable">تسجيل تحصيل</string>
+    <string name="debt_settle_payable">تسجيل سداد</string>
+    <string name="debt_apply">تطبيق دفعة موجودة</string>
+    <string name="debt_close_manual">إغلاق يدوي</string>
+    <string name="debt_close_reason">السبب</string>
+    <string name="debt_close_body">لن تُسجَّل حركة ولن يتغير الدخل أو المصروف. يبقى المتبقي ظاهراً في السجل.</string>
+
+    <string name="debt_full_remaining">كامل المتبقي</string>
+    <string name="settle_impact_principal_out">سيُسجَّل أصل قرض مدفوع — لن يُحسب مصروفاً.</string>
+    <string name="settle_impact_principal_in">سيُسجَّل أصل قرض مستلم — لن يُحسب دخلاً.</string>
+    <string name="settle_impact_expense">سيُسجَّل مصروف.</string>
+    <string name="settle_impact_income">سيُسجَّل دخل.</string>
+    <string name="debt_help_interest">الفائدة أو الرسوم تُسجَّل كحركة منفصلة؛ سجّل هنا مبلغ الأصل فقط.</string>
+    <string name="debt_settle_confirm">تأكيد</string>
+    <string name="debt_apply_pick">اختر الدفعة</string>
+    <string name="debt_apply_none">لا دفعات مؤهلة (نفس العملة والاتجاه، ولها مبلغ غير مطبَّق).</string>
+    <string name="debt_apply_unapplied">غير مطبَّق: %1$s</string>
+    <string name="debt_apply_explain">التطبيق يربط دفعة مسجلة بالدين دون إنشاء مال جديد.</string>
+    <string name="debt_apply_reclassify">سيُعاد تصنيف هذه الدفعة إلى: %1$s</string>
+    <string name="debt_apply_confirm_reclassify">أؤكد إعادة التصنيف</string>
+    <string name="debt_apply_confirm">تطبيق</string>
+
+    <string name="debt_msg_overpayment">المبلغ أكبر من المتبقي.</string>
+    <string name="debt_msg_currency">العملة لا تطابق عملة الدين.</string>
+    <string name="debt_msg_closed">الدين مغلق.</string>
+    <string name="debt_msg_reclassify">يجب تأكيد إعادة التصنيف لتطبيق هذه الدفعة.</string>
+    <string name="debt_msg_incompatible">لا يمكن تطبيق هذه الدفعة على هذا الدين: نوعها لا يتوافق.</string>
+    <string name="debt_msg_exceeds">المبلغ أكبر من غير المطبَّق في هذه الدفعة.</string>
+    <string name="debt_msg_direction">اتجاه الدفعة لا يطابق اتجاه الدين.</string>
+    <string name="debt_msg_linked">هذه الدفعة مرتبطة بسجل آخر.</string>
+    <string name="debt_msg_reason">أدخل سبب الإغلاق.</string>
+</resources>

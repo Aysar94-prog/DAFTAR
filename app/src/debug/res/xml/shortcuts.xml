@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add_expense" android:enabled="true"
+        android:icon="@android:drawable/ic_input_add"
+        android:shortcutShortLabel="@string/shortcut_expense_short"
+        android:shortcutLongLabel="@string/shortcut_expense_long">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="app.daftar.debug"
+            android:targetClass="app.daftar.navigation.ExpenseShortcutActivity">
+            <extra android:name="destination" android:value="add_expense" />
+        </intent>
+    </shortcut>
+</shortcuts>

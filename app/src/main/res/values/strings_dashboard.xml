@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M05-P03-T01: SCR-05 dashboard (FR-DASH-01..10). Single Arabic locale. -->
+<resources>
+    <string name="dash_balance_title">ملخص هذا الشهر</string>
+    <string name="dash_balance_with_opening">الرصيد الافتتاحي + صافي هذا الشهر</string>
+    <string name="dash_balance_month_net">صافي حركة هذا الشهر بدون الرصيد الافتتاحي</string>
+    <string name="dash_balance_month_net_forecast">صافي الشهر مع المتوقع</string>
+    <string name="month_view_actual">الفعلي حتى اليوم</string>
+    <string name="month_view_forecast">مع المتوقع حتى نهاية الشهر</string>
+    <string name="month_view_forecast_note">يشمل الدخل المجدول والالتزامات القادمة خلال الشهر. لا تُسجّل هذه المبالغ كحركات فعلية قبل موعدها.</string>
+    <string name="dash_not_bank">حسب ما سجّلته، وليس رصيد البنك</string>
+    <string name="dash_other_currencies">عملات أخرى</string>
+    <string name="dash_other_currency_item">%1$s: %2$s</string>
+
+    <string name="dash_month_title">تفاصيل هذا الشهر</string>
+    <string name="dash_month_in">إجمالي المال الداخل</string>
+    <string name="dash_month_income">منه دخل</string>
+    <string name="dash_month_out">إجمالي المال الخارج</string>
+    <string name="dash_month_expense">منه مصاريف</string>
+    <string name="dash_month_principal">أصل قروض مدفوع</string>
+    <string name="dash_month_review">دفعات للمراجعة (%1$d)</string>
+    <string name="dash_month_assumed">مدفوع افتراضياً: %1$s</string>
+    <string name="dash_month_assumed_count">منه %1$d دفعة افتراضية</string>
+
+    <string name="dash_review_title">يحتاج مراجعة</string>
+    <string name="dash_review_payments">%1$d دفعة للمراجعة</string>
+    <string name="dash_review_assumed">مدفوع افتراضياً: %1$d بانتظار تأكيدك</string>
+    <string name="dash_review_repairs">%1$d شيك يحتاج إصلاحاً أو تصنيفاً</string>
+    <string name="dash_review_unapplied">%1$d دفعة شيك مرتبطة لم تُطبَّق على الدين</string>
+    <string name="dash_review_drafts">%1$d مسودة شيك منذ %2$d يوماً</string>
+    <string name="dash_review_incomplete">%1$d شيك ناقص البيانات</string>
+    <string name="dash_review_open">افتح قائمة المراجعة</string>
+
+    <string name="dash_upcoming_title">القادم</string>
+    <string name="dash_upcoming_total">مجموع الالتزامات القادمة: %1$s</string>
+    <string name="dash_upcoming_note">يشمل المتأخر غير المسدَّد ضمن الأفق المختار. الديون عليّ في ملخص الديون.</string>
+    <string name="dash_upcoming_open">عرض تبويب القادم</string>
+    <string name="dash_horizon_month">حتى نهاية الشهر</string>
+    <string name="dash_horizon_30">30 يوماً</string>
+    <string name="dash_horizon_90">90 يوماً</string>
+    <string name="dash_nearest_title">أقرب الاستحقاقات</string>
+    <string name="dash_kind_bill">فاتورة</string>
+    <string name="dash_kind_installment">قسط</string>
+    <string name="dash_kind_check">شيك</string>
+    <string name="dash_kind_debt">دين</string>
+
+    <string name="dash_projected_title">الوضع المالي المتوقع</string>
+    <string name="dash_projected_amount">بعد التزامات الأفق: %1$s</string>
+    <string name="dash_projected_formula">رصيد الشهر مع الافتتاحي + الدخل المجدول ضمن الأفق − الالتزامات والديون المستحقة، بعد خصم التغطية المؤكدة</string>
+    <string name="dash_overlap_warning">قد يتضمن تداخلاً — إن كان أحد الشيكات يسدد ديناً فاربطه</string>
+    <string name="dash_receivable">متوقع تحصيله: %1$s</string>
+
+    <string name="dash_debts_title">ملخص الديون</string>
+    <string name="dash_debts_receivable">لي</string>
+    <string name="dash_debts_payable">عليّ</string>
+    <string name="dash_debts_open">عرض تبويب الديون</string>
+
+    <string name="dash_recent_title">آخر الحركات</string>
+    <string name="dash_recent_open">عرض الكل</string>
+
+    <string name="dash_empty">ابدأ بتسجيل أول مصروف</string>
+    <string name="dash_empty_expense">مصروف</string>
+    <string name="dash_empty_check">شيك</string>
+    <string name="dash_empty_bill">فاتورة</string>
+    <string name="dash_error">تعذّر تحميل اللوحة. حاول مجدداً.</string>
+    <string name="dash_retry">إعادة المحاولة</string>
+</resources>

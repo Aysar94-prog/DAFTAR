@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug-only host probe: starts the ordinary private restart helper without attaching
+             instrumentation. It accepts no paths, keys, data operations, or fault controls. -->
+        <activity android:name="app.daftar.debug.RestoreRestartProbeActivity"
+            android:exported="true" android:excludeFromRecents="true" />
+    </application>
+</manifest>
