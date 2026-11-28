@@ -12,7 +12,7 @@
     <string name="auto_backup_disable_local">إيقاف النسخ التلقائي</string>
     <string name="auto_backup_disable_notice">سيُوقَف النسخ على الجهاز والإرسال إلى الإيميل. تبقى الملفات والرسائل المحفوظة متاحة للاستعادة.</string>
     <string name="auto_backup_local_notice">اختر عبارة تحتاجها لاستعادة النسخ. يحميها الجهاز لتشغيل النسخ في الخلفية. احتفظ بعبارات النسخ القديمة إذا غيّرت العبارة.</string>
-    <string name="auto_backup_local_folder_only">اختر مجلدًا على الجهاز، مثل مجلد داخل المستندات.</string>
+    <string name="auto_backup_local_folder_only">اختر مجلدًا على الجهاز أو في Google Drive.</string>
     <string name="auto_backup_folder_failed">تعذّر الوصول إلى مجلد النسخ. اختر المجلد مجددًا.</string>
     <string name="auto_backup_local_failed">تعذّر حفظ النسخة. تحقق من المساحة والمجلد؛ سيعيد دفتر المحاولة.</string>
     <string name="auto_backup_key_failed">تعذّر فتح بيانات إعداد النسخ. أعد إدخال عبارة المرور أو بيانات البريد.</string>

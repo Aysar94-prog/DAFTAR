@@ -132,7 +132,9 @@ internal fun AutomaticBackupSettings(vm: AutomaticBackupViewModel = hiltViewMode
         Text(stringResource(R.string.auto_backup_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.auto_backup_retention))
         state.destination?.let {
-            val folderName = DocumentsContract.getTreeDocumentId(Uri.parse(it.tree)).substringAfter(':').ifEmpty { "Documents" }
+            val treeUri = Uri.parse(it.tree)
+            val folderName = if (isDriveBackupTree(treeUri)) "Google Drive"
+                else DocumentsContract.getTreeDocumentId(treeUri).substringAfter(':').ifEmpty { "Documents" }
             Text(stringResource(R.string.auto_backup_location, folderName))
         }
         val count = state.files.size

@@ -45,13 +45,14 @@ internal class AutomaticBackupCoordinator @Inject constructor(
     private val mutex = Mutex()
     private val resolver get() = context.contentResolver
     private val work get() = WorkManager.getInstance(context)
-    private val localConstraints = Constraints.Builder().setRequiresStorageNotLow(true).build()
+    private fun localConstraints(tree: Uri?): Constraints = Constraints.Builder().setRequiresStorageNotLow(true)
+        .apply { if (tree != null && isDriveBackupTree(tree)) setRequiredNetworkType(NetworkType.CONNECTED) }.build()
     private val mailConstraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
     private val uriGrant = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
     suspend fun start() = mutex.withLock {
         val state = store.current()
-        if (state.destination != null) scheduleLocal()
+        state.destination?.let { scheduleLocal(Uri.parse(it.tree)) }
         if (state.mail != null && state.destination != null) scheduleMail()
     }
 
@@ -59,7 +60,7 @@ internal class AutomaticBackupCoordinator @Inject constructor(
         if (!isLocalBackupTree(tree)) return@withLock false
         resolver.takePersistableUriPermission(tree, uriGrant)
         val enabled = store.enableLocal(BackupDestination(tree.toString(), UUID.randomUUID().toString()), secret)
-        if (enabled) { scheduleLocal(); runLocalNow() }
+        if (enabled) { scheduleLocal(tree); runLocalNow(tree) }
         enabled
     }
 
@@ -80,9 +81,9 @@ internal class AutomaticBackupCoordinator @Inject constructor(
         work.cancelUniqueWork(MAIL_NOW)
     }
 
-    fun runLocalNow() {
-        work.enqueueUniqueWork(LOCAL_NOW, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<AutomaticLocalBackupWorker>()
-            .setConstraints(localConstraints).build())
+    fun runLocalNow(tree: Uri? = null) {
+        work.enqueueUniqueWork(LOCAL_NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<AutomaticLocalBackupWorker>()
+            .setConstraints(localConstraints(tree)).build())
     }
 
     private fun runMailNow() {
@@ -90,9 +91,10 @@ internal class AutomaticBackupCoordinator @Inject constructor(
             .setConstraints(mailConstraints).build())
     }
 
-    private fun scheduleLocal() {
-        work.enqueueUniquePeriodicWork(LOCAL_PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<AutomaticLocalBackupWorker>(6, TimeUnit.HOURS).setConstraints(localConstraints).build())
+    private fun scheduleLocal(tree: Uri) {
+        // UPDATE so switching between device and Drive folders also switches the network requirement.
+        work.enqueueUniquePeriodicWork(LOCAL_PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<AutomaticLocalBackupWorker>(6, TimeUnit.HOURS).setConstraints(localConstraints(tree)).build())
     }
 
     private fun scheduleMail() {

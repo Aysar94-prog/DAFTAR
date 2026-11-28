@@ -180,5 +180,11 @@ internal class AutomaticBackupStore @Inject constructor(
     }
 }
 
+internal fun isDriveBackupTree(uri: Uri): Boolean = uri.scheme == "content" &&
+    uri.authority?.startsWith("com.google.android.apps.docs.storage") == true &&
+    android.provider.DocumentsContract.isTreeUri(uri)
+
+// Device storage or a Google Drive folder chosen through the system folder picker. Backups stay encrypted either way.
 internal fun isLocalBackupTree(uri: Uri): Boolean = uri.scheme == "content" &&
-    uri.authority == "com.android.externalstorage.documents" && android.provider.DocumentsContract.isTreeUri(uri)
+    (uri.authority == "com.android.externalstorage.documents" || isDriveBackupTree(uri)) &&
+    android.provider.DocumentsContract.isTreeUri(uri)
