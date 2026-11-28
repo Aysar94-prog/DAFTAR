@@ -1,8 +1,11 @@
 package app.daftar.feature.dashboard
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,10 +15,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.RateReview
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,7 +39,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -104,14 +119,20 @@ fun DashboardScreen(
 
 @Composable
 private fun DashboardTopBar(todayMonth: String, review: ReviewCard?, onReview: () -> Unit, onReports: () -> Unit, onSettings: () -> Unit) {
-    Text(todayMonth, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() }.testTag("dashboard_month"))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(todayMonth, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() }.testTag("dashboard_month"))
         val count = review?.let { it.reviewCount + it.assumedCount + it.repairs + it.unapplied + it.drafts } ?: 0
-        TextButton(onReview, modifier = Modifier.weight(1f).testTag("open_check_review")) {
+        TextButton(onReview, modifier = Modifier.testTag("open_check_review")) {
+            Icon(Icons.Filled.RateReview, contentDescription = null)
+            Spacer(Modifier.width(4.dp))
             Text(if (count > 0) "${stringResource(R.string.review_title)} ($count)" else stringResource(R.string.review_title))
         }
-        TextButton(onReports, modifier = Modifier.weight(1f).testTag("open_reports")) { Text(stringResource(R.string.rpt_title)) }
-        TextButton(onSettings, modifier = Modifier.weight(1f).testTag("open_settings")) { Text(stringResource(R.string.settings_title)) }
+        IconButton(onReports, modifier = Modifier.testTag("open_reports")) {
+            Icon(Icons.Filled.Assessment, contentDescription = stringResource(R.string.rpt_title))
+        }
+        IconButton(onSettings, modifier = Modifier.testTag("open_settings")) {
+            Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
+        }
     }
 }
 
@@ -133,6 +154,7 @@ private fun DashboardBody(
     val metrics = snapshot.metrics
     BalanceCard(snapshot, currency, includeFuture, vm)
     MonthCard(snapshot, currency, includeFuture, vm, onReview)
+    CategoryChartCard(snapshot, currency)
     metrics.review.takeUnless { it.isEmpty }?.let { ReviewCardSection(it, snapshot.issues.size, onReview, onChecks) }
     UpcomingCard(snapshot, currency, horizon, vm, onUpcoming, onExpected)
     ProjectedCard(metrics.projection(currency), onExpected)
@@ -145,19 +167,28 @@ private fun BalanceCard(snapshot: DashboardSnapshot, currency: Currency, include
     val forecast = snapshot.monthlyForecast(currency)
     val totals = if (includeFuture) forecast.addTo(snapshot.summary(currency).totals) else snapshot.summary(currency).totals
     val opening = snapshot.balance(currency) - snapshot.monthNet(currency)
+    val result = opening + totals.netChange
     var showCurrencies by rememberSaveable { mutableStateOf(false) }
     val others = snapshot.otherCurrencies(currency)
-    Card(Modifier.fillMaxWidth().testTag("dashboard_balance_card")) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val financial = app.daftar.designsystem.DaftarThemeTokens.financial
+    Card(Modifier.fillMaxWidth().testTag("dashboard_balance_card"),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.dash_balance_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!includeFuture, { vm.setIncludeFutureInMonth(false) }, label = { Text(stringResource(R.string.month_view_actual)) }, modifier = Modifier.testTag("dashboard_month_actual"))
                 FilterChip(includeFuture, { vm.setIncludeFutureInMonth(true) }, label = { Text(stringResource(R.string.month_view_forecast)) }, modifier = Modifier.testTag("dashboard_month_forecast"))
             }
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(R.string.month_result_balance), style = MaterialTheme.typography.bodyMedium)
+                Text(formatMoney(result),
+                    color = if (result.minor >= 0) financial.moneyIn else financial.moneyOut,
+                    style = MaterialTheme.typography.headlineLarge,
+                    modifier = Modifier.testTag("dashboard_balance_${currency.code}"))
+                Text(stringResource(when { totals.netChange.minor > 0 -> R.string.month_surplus; totals.netChange.minor < 0 -> R.string.month_deficit; else -> R.string.month_balanced }))
+            }
             AmountRow(R.string.month_opening_balance, opening, "dashboard_month_opening")
-            AmountRow(R.string.rpt_net, totals.netChange, "dashboard_month_net_${currency.code}", large = true)
-            Text(stringResource(when { totals.netChange.minor > 0 -> R.string.month_surplus; totals.netChange.minor < 0 -> R.string.month_deficit; else -> R.string.month_balanced }))
-            AmountRow(R.string.month_result_balance, opening + totals.netChange, "dashboard_balance_${currency.code}", large = true)
+            AmountRow(R.string.rpt_net, totals.netChange, "dashboard_month_net_${currency.code}")
             Text(stringResource(R.string.dash_not_bank), style = MaterialTheme.typography.bodySmall)
             if (others.isNotEmpty()) {
                 TextButton({ showCurrencies = !showCurrencies }, modifier = Modifier.testTag("dashboard_other_currencies")) { Text(stringResource(R.string.dash_other_currencies)) }
@@ -176,27 +207,77 @@ private fun MonthCard(snapshot: DashboardSnapshot, currency: Currency, includeFu
     val summary = snapshot.summary(currency)
     val forecast = snapshot.monthlyForecast(currency)
     val totals = if (includeFuture) forecast.addTo(summary.totals) else summary.totals
+    var showDetails by rememberSaveable { mutableStateOf(false) }
+    val financial = app.daftar.designsystem.DaftarThemeTokens.financial
     Card(Modifier.fillMaxWidth().testTag("dashboard_month_card")) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.dash_month_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             if (includeFuture) Text(stringResource(R.string.month_view_forecast_note), style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("dashboard_month_forecast_note"))
             if (forecast.income.minor > 0) AmountRow(R.string.rpt_scheduled_income, forecast.income, "dashboard_month_scheduled_income")
-            AmountRow(R.string.dash_month_in, totals.totalIn, "dashboard_month_in", large = true)
-            AmountRow(R.string.dash_month_income, totals.income, "dashboard_month_income")
-            AmountRow(R.string.dash_month_out, totals.totalOut, "dashboard_month_out", large = true)
-            AmountRow(R.string.dash_month_expense, totals.expense, "dashboard_month_expense")
-            AmountRow(R.string.dash_month_principal, totals.principalOut, "dashboard_month_principal")
-            AmountRow(R.string.rpt_net, totals.netChange, "dashboard_month_net", large = true)
-            Text(stringResource(when { totals.netChange.minor > 0 -> R.string.month_surplus; totals.netChange.minor < 0 -> R.string.month_deficit; else -> R.string.month_balanced }), modifier = Modifier.testTag("dashboard_month_net_sign"))
-            TextButton(onReview, enabled = summary.reviewCount > 0, modifier = Modifier.testTag("dashboard_month_review")) {
-                Text(stringResource(R.string.dash_month_review, summary.reviewCount))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                MonthFigure(R.string.dash_month_in, totals.totalIn, financial.moneyIn, "dashboard_month_in", Modifier.weight(1f))
+                MonthFigure(R.string.dash_month_out, totals.totalOut, financial.moneyOut, "dashboard_month_out", Modifier.weight(1f))
+                MonthFigure(R.string.rpt_net, totals.netChange,
+                    if (totals.netChange.minor >= 0) financial.moneyIn else financial.moneyOut, "dashboard_month_net", Modifier.weight(1f))
             }
-            if (summary.assumedCount > 0) {
-                TextButton(onReview, modifier = Modifier.testTag("dashboard_month_assumed")) {
-                    Text(stringResource(R.string.dash_month_assumed, formatMoney(summary.assumedOut)))
+            TextButton({ showDetails = !showDetails }, modifier = Modifier.fillMaxWidth().testTag("dashboard_month_details_toggle")) {
+                Text(stringResource(if (showDetails) R.string.dash_month_hide_details else R.string.dash_month_details))
+                Spacer(Modifier.width(4.dp))
+                Icon(if (showDetails) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
+            }
+            if (showDetails) {
+                AmountRow(R.string.dash_month_income, totals.income, "dashboard_month_income")
+                AmountRow(R.string.dash_month_expense, totals.expense, "dashboard_month_expense")
+                AmountRow(R.string.dash_month_principal, totals.principalOut, "dashboard_month_principal")
+                Text(stringResource(when { totals.netChange.minor > 0 -> R.string.month_surplus; totals.netChange.minor < 0 -> R.string.month_deficit; else -> R.string.month_balanced }), modifier = Modifier.testTag("dashboard_month_net_sign"))
+                TextButton(onReview, enabled = summary.reviewCount > 0, modifier = Modifier.testTag("dashboard_month_review")) {
+                    Text(stringResource(R.string.dash_month_review, summary.reviewCount))
                 }
-                Text(stringResource(R.string.dash_month_assumed_count, summary.assumedCount), style = MaterialTheme.typography.bodySmall)
+                if (summary.assumedCount > 0) {
+                    TextButton(onReview, modifier = Modifier.testTag("dashboard_month_assumed")) {
+                        Text(stringResource(R.string.dash_month_assumed, formatMoney(summary.assumedOut)))
+                    }
+                    Text(stringResource(R.string.dash_month_assumed_count, summary.assumedCount), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+/** One big month figure (in, out or net) in the three-number summary row. */
+@Composable
+private fun MonthFigure(label: Int, amount: Money, color: Color, tag: String, modifier: Modifier = Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}.testTag(tag), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
+        Text(if (label == R.string.rpt_net) app.daftar.ui.formatSignedMoney(amount) else formatMoney(amount),
+            color = color, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** Simple chart: the month's expenses by category; the longest bar is the largest category. */
+@Composable
+private fun CategoryChartCard(snapshot: DashboardSnapshot, currency: Currency) {
+    val rows = snapshot.summary(currency).expenseCategories.filter { it.amount.minor > 0 }.take(5)
+    if (rows.isEmpty()) return
+    val max = rows.maxOf { it.amount.minor }
+    val financial = app.daftar.designsystem.DaftarThemeTokens.financial
+    Card(Modifier.fillMaxWidth().testTag("dashboard_category_card")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.dash_categories_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            rows.forEach { row ->
+                val name = row.categoryId?.let { id -> snapshot.categories.find { it.id == id } }?.let { categoryName(it, decorated = false) }
+                    ?: stringResource(R.string.rpt_uncategorized)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text(formatMoney(row.amount), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))) {
+                        Box(Modifier.fillMaxWidth((row.amount.minor.toFloat() / max.toFloat()).coerceIn(0.03f, 1f))
+                            .height(8.dp).background(financial.moneyOut, RoundedCornerShape(4.dp)))
+                    }
+                }
             }
         }
     }

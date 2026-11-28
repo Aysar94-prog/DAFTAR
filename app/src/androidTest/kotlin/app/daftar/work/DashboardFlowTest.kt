@@ -87,7 +87,7 @@ class DashboardFlowTest {
         // FR-DASH-01: recorded balance (+100 income -25 expense -60 review outflow), clearly not a bank balance.
         amount("dashboard_balance_JOD", 15_000)
         // FR-DASH-02/03: total in with income, prominent total out with the narrower expense part.
-        amount("dashboard_month_in", 100_000); amount("dashboard_month_income", 100_000)
+        amount("dashboard_month_in", 100_000); tap("dashboard_month_details_toggle"); amount("dashboard_month_income", 100_000)
         amount("dashboard_month_out", 85_000); amount("dashboard_month_expense", 25_000); amount("dashboard_month_principal", 0)
         // FR-DASH-09 + TC-DASH-05: the review card and its amount.
         waitFor("dashboard_review"); waitFor("dashboard_review_payments"); amount("dashboard_review_amount_JOD", 60_000)

@@ -21,6 +21,10 @@
     <string name="dash_month_review">دفعات للمراجعة (%1$d)</string>
     <string name="dash_month_assumed">مدفوع افتراضياً: %1$s</string>
     <string name="dash_month_assumed_count">منه %1$d دفعة افتراضية</string>
+    <string name="dash_month_details">عرض التفاصيل</string>
+    <string name="dash_month_hide_details">إخفاء التفاصيل</string>
+
+    <string name="dash_categories_title">مصاريف الشهر حسب الفئة</string>
 
     <string name="dash_review_title">يحتاج مراجعة</string>
     <string name="dash_review_payments">%1$d دفعة للمراجعة</string>
