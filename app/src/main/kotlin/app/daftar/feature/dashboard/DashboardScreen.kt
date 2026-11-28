@@ -66,7 +66,7 @@ import app.daftar.ui.formatMoney
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val monthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag("ar"))
+private val monthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/yyyy", Locale.forLanguageTag("ar"))
 
 /**
  * SCR-05 dashboard: the three questions at a glance. Every aggregate is per selected currency and
