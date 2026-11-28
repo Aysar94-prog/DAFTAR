@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
@@ -21,9 +22,15 @@ import app.daftar.R
 fun layoutDirectionOf(resourceValue: String): LayoutDirection =
     if (resourceValue.trim().equals("ltr", ignoreCase = true)) LayoutDirection.Ltr else LayoutDirection.Rtl
 
-// System font: renders Arabic well on all supported devices and adds no licensing or APK cost.
-// Generous line heights keep Arabic diacritics and descenders from clipping at 200% font scale.
-private val Arabic = FontFamily.Default
+// Tajawal (SIL OFL, license in assets/fonts/tajawal-OFL.txt): a bundled Arabic font so the app's
+// look does not depend on the device vendor's Arabic typeface. Generous line heights keep Arabic
+// diacritics and descenders from clipping at 200% font scale.
+private val Arabic = FontFamily(
+    Font(R.font.tajawal_regular, FontWeight.Normal),
+    Font(R.font.tajawal_medium, FontWeight.Medium),
+    Font(R.font.tajawal_bold, FontWeight.SemiBold),
+    Font(R.font.tajawal_bold, FontWeight.Bold),
+)
 
 internal val DaftarTypography = Typography(
     displaySmall = TextStyle(fontFamily = Arabic, fontWeight = FontWeight.SemiBold, fontSize = 34.sp, lineHeight = 48.sp),
