@@ -117,17 +117,36 @@ fun ChecksScreen(vm: ChecksViewModel, drafts: Boolean, onOpen: (CheckEntity) -> 
             FilterChip(selected = s.drafts, onClick = { vm.showDrafts(true) }, label = { Text(stringResource(R.string.checks_drafts)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("checks_drafts"))
         }
         CheckMessageText(s.message)
+        if (!s.drafts) {
+            val totals = s.checks.filter { it.amountMinor != null && it.currency != null }.groupBy { it.currency!! }
+                .mapNotNull { (cur, rows) -> Currency.fromCode(cur)?.let { cc -> Money(rows.sumOf { it.amountMinor!! }, cc) } }
+            if (totals.isNotEmpty()) DaftarCard(modifier = Modifier.fillMaxWidth().testTag("checks_total")) {
+                Text(stringResource(R.string.checks_total_owed), style = MaterialTheme.typography.titleMedium)
+                totals.forEach { Text(formatMoney(it), style = MaterialTheme.typography.headlineSmall) }
+            }
+        }
         LazyColumn(Modifier.weight(1f).testTag("checks_list"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!s.loading && s.checks.isEmpty()) item { EmptyState(stringResource(if (s.drafts) R.string.check_drafts_empty else R.string.checks_empty), null, null) }
             items(s.checks, key = { it.id }) { c ->
                 Column {
                     val number = c.checkNumber ?: stringResource(R.string.check_unnumbered)
-                    val status = stringResource(checkStatusLabel(c.status))
                     val amount = c.money()?.let { formatMoney(it) }.orEmpty()
-                    val description = listOfNotNull(number, amount, status, c.dueDate).joinToString(" · ")
+                    val daysLeft = c.dueDate?.let { runCatching { ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(it)) }.getOrNull() }
+                    val left = when {
+                        s.drafts || daysLeft == null -> ""
+                        daysLeft < 0L -> stringResource(R.string.check_overdue_days, -daysLeft)
+                        daysLeft == 0L -> stringResource(R.string.check_due_today)
+                        else -> stringResource(R.string.check_days_left, daysLeft)
+                    }
+                    val dueText = c.dueDate?.let { d -> runCatching { LocalDate.parse(d).format(java.time.format.DateTimeFormatter.ofPattern("d/M/yyyy", java.util.Locale.ENGLISH)) }.getOrDefault(d) }.orEmpty()
+                    val description = listOfNotNull(number, amount, dueText, left.ifEmpty { null }).joinToString(" · ")
                     DaftarCard(modifier = Modifier.fillMaxWidth().clickable { onOpen(c) }.clearAndSetSemantics {
                         contentDescription = description; testTag = "check_row_${c.id}"; onClick { onOpen(c); true }
-                    }) { Text(number); Text(amount); Text(listOfNotNull(status, c.dueDate).joinToString(" · ")) }
+                    }) {
+                        Text(amount, style = MaterialTheme.typography.titleLarge)
+                        Text(listOf(dueText, left).filter { it.isNotEmpty() }.joinToString(" · "))
+                        if (c.checkNumber != null) Text(number, style = MaterialTheme.typography.bodySmall)
+                    }
                     if (s.drafts) {
                         TextButton(onClick = { onOpen(c) }, modifier = Modifier.testTag("check_edit_draft_${c.id}")) {
                             Text(stringResource(R.string.action_edit))

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checks_total_owed">إجمالي الشيكات عليّ</string>
+    <string name="check_days_left">باقي %1$d يوم</string>
+    <string name="check_overdue_days">متأخر %1$d يوم</string>
+    <string name="check_due_today">اليوم</string>
+</resources>

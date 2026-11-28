@@ -396,6 +396,8 @@ class CheckFormViewModel @Inject constructor(private val graph: LedgerGraph, pri
     }
 }
 
+private val OWED_STATUSES = setOf("UPCOMING", "POSTPONED", "RETURNED")
+
 data class CheckListState(val loading: Boolean = true, val drafts: Boolean = false, val checks: List<CheckEntity> = emptyList(), val busy: Boolean = false, val message: CheckMessage? = null)
 @HiltViewModel
 class ChecksViewModel @Inject constructor(private val graph: LedgerGraph, private val saved: SavedStateHandle) : ViewModel() {
@@ -403,7 +405,9 @@ class ChecksViewModel @Inject constructor(private val graph: LedgerGraph, privat
     private val busy = MutableStateFlow(false)
     private val message = MutableStateFlow<CheckMessage?>(null)
     val state = combine(graph.db.checkDao().observeAll(), drafts, busy, message) { all, d, b, m ->
-        CheckListState(false, d, all.filter { (it.status == "DRAFT") == d }, b, m)
+        CheckListState(false, d, all.filter { (it.status == "DRAFT") == d }
+            .filter { d || it.status in OWED_STATUSES }
+            .sortedWith(compareBy<CheckEntity>({ it.dueDate == null }, { it.dueDate })), b, m)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CheckListState())
     fun showDrafts(on: Boolean) { drafts.value = on }
     fun delete(row: CheckEntity) {
