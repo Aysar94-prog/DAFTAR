@@ -93,9 +93,9 @@ class UpcomingCalendarViewModel @Inject constructor(graph: LedgerGraph) : ViewMo
     }
 }
 
-private val dayFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d/M", Locale.forLanguageTag("ar"))
-private val shortDayFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d/M", Locale.forLanguageTag("ar"))
-private val monthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/yyyy", Locale.forLanguageTag("ar"))
+private val dayFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d/M", Locale.ENGLISH)
+private val shortDayFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d/M", Locale.ENGLISH)
+private val monthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/yyyy", Locale.ENGLISH)
 
 /** "14 أكتوبر، فاتورتان وقسط" — what TalkBack reads for a day (SCR-12). */
 @Composable

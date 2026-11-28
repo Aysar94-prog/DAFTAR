@@ -103,7 +103,7 @@ class TimelineViewModel @Inject constructor(graph: LedgerGraph) : ViewModel() {
     }
 }
 
-private val monthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/yyyy", Locale.forLanguageTag("ar"))
+private val monthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/yyyy", Locale.ENGLISH)
 
 /** SCR-10: expected items (dashed, grey) above the "today" divider, actual events (solid) below, grouped by month. */
 @Composable
