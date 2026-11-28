@@ -35,6 +35,14 @@ class DaftarApplication : Application() {
         }
         app.daftar.work.DocumentMaintenance.start(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(appLockController)
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+            // Refresh the home-screen widget whenever the app goes to the background.
+            override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    runCatching { app.daftar.widget.DaftarWidget.refresh(this@DaftarApplication) }
+                }
+            }
+        })
         dueChecks.start()
         scheduledIncome.start()
         reminders.start() // reminders are rebuilt from saved state on every start (02 §15)

@@ -11,4 +11,10 @@
     <string name="amount_min">من مبلغ</string>
     <string name="amount_max">إلى مبلغ</string>
     <string name="tx_delete_failed">ما بنقدر نحذف هذي الحركة لأنها مرتبطة بدين أو شيك. افتحها وعدّل من هناك.</string>
+    <string name="widget_description">رصيدك وأقرب استحقاق</string>
+    <string name="widget_balance_label">الرصيد</string>
+    <string name="widget_nearest_label">أقرب استحقاق</string>
+    <string name="widget_none">ما في استحقاقات</string>
+    <string name="widget_open_app">افتح دفتر لعرض الرصيد</string>
+    <string name="widget_add">+ مصروف</string>
 </resources>
