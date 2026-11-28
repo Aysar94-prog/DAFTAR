@@ -160,7 +160,10 @@ class DebtUiTest {
         vm.settle("70.001", today, null) {}
         eventually { vm.state.value.message == DebtMessage.OVERPAYMENT }
         vm.settle("70", today, null) {}
-        eventually { vm.state.value.debt?.statusCached == "CLOSED" }
+        eventually {
+            val state = vm.state.value
+            state.debt?.statusCached == "CLOSED" && state.payments.size == 2
+        }
         assertEquals(2, vm.state.value.payments.size)
         assertEquals(Classification.PRINCIPAL_OUT.name, vm.state.value.payments.first().movement!!.classification)
     }

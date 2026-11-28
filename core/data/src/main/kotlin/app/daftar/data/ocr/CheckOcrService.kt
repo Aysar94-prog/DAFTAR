@@ -31,7 +31,10 @@ class CheckOcrService(private val db: AppDatabase, private val store: PrivateFil
     private val remoteFallbackEnabled: () -> Boolean = { false }) {
     suspend fun preview(checkId: String, rotation: Int = 0): Bitmap? = withContext(Dispatchers.Default) {
         val row = db.checkDao().find(checkId) ?: return@withContext null
-        val doc = row.imageDocumentId?.let { db.documentDao().find(it) } ?: return@withContext null
+        row.imageDocumentId?.let { previewDocument(it, rotation) }
+    }
+    suspend fun previewDocument(documentId: String, rotation: Int = 0): Bitmap? = withContext(Dispatchers.IO) {
+        val doc = db.documentDao().find(documentId) ?: return@withContext null
         if (doc.deletedAt != null) return@withContext null
         val bytes = when (val r = store.openForRead(doc.privateFileId)) {
             is StoreResult.Failed -> return@withContext null
@@ -39,10 +42,13 @@ class CheckOcrService(private val db: AppDatabase, private val store: PrivateFil
         }
         OcrEngine.decode(bytes, rotation)
     }
-    suspend fun run(checkId: String, currency: Currency, rotation: Int = 0): OcrReview? {
+    suspend fun run(checkId: String, currency: Currency, rotation: Int = 0,
+        replacementImageId: String? = null, editing: Boolean = false): OcrReview? {
         val original = db.checkDao().find(checkId) ?: return null
-        if (original.status != "DRAFT") return null
-        val bitmap = preview(checkId, rotation) ?: return null
+        val eligibleEdit = editing && original.status in setOf("UPCOMING", "POSTPONED")
+        if ((original.status != "DRAFT" || replacementImageId != null) && !eligibleEdit) return null
+        val documentId = replacementImageId ?: original.imageDocumentId ?: return null
+        val bitmap = previewDocument(documentId, rotation) ?: return null
         try {
             var remoteAmountAttempted = false
             var remoteDateAttempted = false
@@ -60,6 +66,8 @@ class CheckOcrService(private val db: AppDatabase, private val store: PrivateFil
             val suggestions = parsed.map {
                 CheckOcrSuggestionEntity(UUID.randomUUID().toString(), checkId, it.field.name, it.value, it.confidence, runId, System.currentTimeMillis())
             }
+            if (eligibleEdit) return OcrReview(bitmap, lines, suggestions, remoteAmountAttempted, remoteDateAttempted,
+                remoteAmountSuggested, remoteDateSuggested)
             val stored = db.withTransaction {
                 val current = db.checkDao().find(checkId)
                 if (current?.status != "DRAFT" || current.imageDocumentId != original.imageDocumentId || current.version != original.version) return@withTransaction false

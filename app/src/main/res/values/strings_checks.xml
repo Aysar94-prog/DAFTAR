@@ -9,6 +9,13 @@
     <string name="check_missing">حقول ناقصة: %1$s</string>
     <string name="check_age">منذ %1$d يوم</string>
     <string name="check_number">رقم الشيك (اختياري)</string>
+    <string name="check_edit_details">تعديل بيانات الشيك</string>
+    <string name="check_replace_image">استبدال صورة الشيك</string>
+    <string name="check_delete_recorded">حذف الشيك نهائيًا</string>
+    <string name="check_delete_recorded_body">سيُزال هذا الشيك من دفتر. إذا كانت صورته محفوظة لهذا الشيك وحده، ستُحذف أيضًا.</string>
+    <string name="check_delete_has_history">يُحفظ هذا الشيك في السجل لأن له سجل دفعات أو ارتباطات بدين.</string>
+    <string name="check_cancel_explanation">يبقى الشيك في السجل بحالة ملغى ويخرج من الدفعات المتوقعة.</string>
+    <string name="check_ocr_amount_cap">تقترح القراءة مبالغ حتى خمس خانات قبل الفاصلة.</string>
     <string name="check_amount">المبلغ *</string>
     <string name="check_currency">العملة *</string>
     <string name="check_due">تاريخ الاستحقاق *</string>

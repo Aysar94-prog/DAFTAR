@@ -11,3 +11,6 @@
 -keep class com.google.mlkit.common.internal.CommonComponentRegistrar { public <init>(); }
 -keep class com.google.mlkit.vision.common.internal.VisionCommonRegistrar { public <init>(); }
 -keep class com.google.mlkit.vision.text.internal.TextRegistrar { public <init>(); }
+
+# ONNX Runtime resolves Java classes and member signatures from native code.
+-keep class ai.onnxruntime.** { *; }

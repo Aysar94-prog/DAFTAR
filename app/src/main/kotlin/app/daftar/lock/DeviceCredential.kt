@@ -45,6 +45,8 @@ class AndroidDataEraser(private val context: Context, private val keystore: Keys
             keystore.deleteKey(KeystoreWrapper.ALIAS_ATTACHMENTS_MASTER)
             keystore.deleteKey(KeystoreWrapper.ALIAS_PIN_HMAC)
             keystore.deleteKey(KeystoreWrapper.ALIAS_OCR_SPACE_API)
+            keystore.deleteKey(KeystoreWrapper.ALIAS_AUTO_BACKUP)
+            keystore.deleteKey(KeystoreWrapper.ALIAS_AUTO_BACKUP_MAIL)
         }
         runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancelAll() }
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager

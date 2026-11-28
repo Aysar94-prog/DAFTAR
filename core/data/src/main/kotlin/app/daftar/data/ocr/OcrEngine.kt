@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Matrix
 import android.media.ExifInterface
+import app.daftar.domain.check.CheckFieldParser
 import app.daftar.domain.check.OcrLine
 import com.paddle.ocr.EngineConfig
 import com.paddle.ocr.PaddleOCR
@@ -63,6 +64,7 @@ object OcrEngine {
         val base = if (region.width >= region.height) crop else rotateBitmap(crop, 90f).also { crop.recycle() }
         try {
             val methodCandidates = mutableListOf<Set<String>>()
+            val serialCandidates = linkedSetOf<String>()
             val pageCandidates = allPageLines.asSequence().filter { overlaps(it, region) }
                 .mapNotNull { amountCandidate(it.text, flipped = false) }.toSet()
             if (pageCandidates.isNotEmpty()) methodCandidates += pageCandidates
@@ -73,6 +75,8 @@ object OcrEngine {
                     for (variant in listOf(turned, enhanced, binary)) {
                         try {
                             val lines = recognizeSafely(variant)
+                            if (!flipped) serialCandidates += lines.map { it.text.trim() }
+                                .filter { it.length == 8 && it.all(Char::isDigit) }
                             val candidates = lines.mapNotNull { amountCandidate(it.text, flipped) }.toSet()
                             if (candidates.isNotEmpty()) methodCandidates += candidates
                         } finally {
@@ -91,15 +95,16 @@ object OcrEngine {
             val fieldLines = selected.map { value ->
                 OcrLine(value, region.left, region.top, region.width, region.height, amountRegion = true)
             }
+            val pageAndSerials = allPageLines + serialCandidates.map { OcrLine(it) }
             if (fieldLines.isEmpty()) {
                 val remoteValue = try { remoteAmountFallback(base) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
                     ?.let { amountCandidate(it, flipped = false) }
                 if (remoteValue != null) {
-                    return@withContext (allPageLines + OcrLine(remoteValue, region.left, region.top,
+                    return@withContext (pageAndSerials + OcrLine(remoteValue, region.left, region.top,
                         region.width, region.height, amountRegion = true, recognitionSource = "OCR_SPACE")).distinctBy { it.text to it.amountRegion }
                 }
             }
-            (allPageLines + fieldLines).distinctBy { it.text to it.amountRegion }
+            (pageAndSerials + fieldLines).distinctBy { it.text to it.amountRegion }
         } finally { base.recycle() }
     }
 
@@ -115,6 +120,12 @@ object OcrEngine {
             try { pages += Triple(recognizeSafely(turned), turned.width, turned.height) } finally { turned.recycle() }
         }
 
+        val positionIndependent = pages.asSequence().filter { (_, width, height) -> width >= height }
+            .flatMap { (lines, _, _) -> lines.asSequence() }
+            .filter { !ACCOUNT_LABEL.containsMatchIn(it.text) && !PHONE_LABEL.containsMatchIn(it.text) &&
+                !AMOUNT_LABEL.containsMatchIn(it.text) && !DATE_LABEL.containsMatchIn(it.text) }
+            .flatMap { DIGIT_GROUP.findAll(it.text) }.map { it.value }.filter { it.length == 8 }
+            .distinct().map { OcrLine(it) }.toList()
         val printedNearBank = pages.filter { (_, pageWidth, pageHeight) -> pageWidth >= pageHeight }
             .flatMap { (lines, _, _) ->
             val bankMarks = lines.filter { it.width >= it.height && BANK_MARKER.containsMatchIn(it.text) &&
@@ -140,7 +151,7 @@ object OcrEngine {
         }.distinctBy { it.text.substringAfterLast(' ') }
         // On forms with a clear bank-adjacent serial (as on Arab Bank cheques), prefer that
         // independently readable duplicate. A conflicting MICR read must not override it.
-        if (printedNearBank.isNotEmpty()) return printedNearBank
+        if (printedNearBank.isNotEmpty()) return printedNearBank + positionIndependent
 
         val micrCandidates = pages.filter { (_, pageWidth, pageHeight) -> pageWidth >= pageHeight }
             .flatMap { (lines, _, pageHeight) ->
@@ -170,10 +181,9 @@ object OcrEngine {
                     recognitionConfidence = line.recognitionConfidence, checkNumberRegion = true))
             }.orEmpty()
         }.distinctBy { it.text.substringAfterLast(' ') }
-        if (micrCandidates.isEmpty()) return emptyList()
         val normalized = micrCandidates.map { it.text.substringAfterLast(' ').trimStart('0').ifEmpty { "0" } }.distinct()
-        if (normalized.size != 1) return emptyList()
-        return listOf(micrCandidates.maxBy { it.recognitionConfidence })
+        val micr = if (normalized.size == 1) listOf(micrCandidates.maxBy { it.recognitionConfidence }) else emptyList()
+        return micr + positionIndependent
     }
 
     /** Locate the date row from its printed label in each cheque; no bank-specific coordinates or uploads. */
@@ -349,8 +359,9 @@ object OcrEngine {
         if (cleaned.any { !it.isDigit() && it !in " ,.-" }) return null
         val digits = cleaned.filter(Char::isDigit)
         if (digits.length < 3 || digits.all { it == '0' }) return null
-        if (flipped && '.' !in cleaned && ',' !in cleaned) return digits.reversed()
-        return cleaned.filter { it.isDigit() || it in " ,." }.trim().takeIf { it.any(Char::isDigit) }
+        val candidate = if (flipped && '.' !in cleaned && ',' !in cleaned) digits.reversed()
+            else cleaned.filter { it.isDigit() || it in " ,." }.trim()
+        return candidate.takeIf { CheckFieldParser.isPlausibleAmountToken(it) }
     }
 
     private fun rotateBitmap(source: Bitmap, degrees: Float): Bitmap = Bitmap.createBitmap(
@@ -477,7 +488,7 @@ object OcrEngine {
     private val DATE_LABEL = Regex("(?i)\\bdate\\b|تاريخ")
     private val LATIN_DATE_LABEL = Regex("(?i)\\bdate\\b")
     private val BANK_MARKER = Regex("(?i)\\bbank\\b|بنك")
-    private val ACCOUNT_LABEL = Regex("(?i)\\b(?:a/c|ac|acct|account|iban)\\b|حساب")
+    private val ACCOUNT_LABEL = Regex("(?i)\\b(?:a/c|ac|acct|account|iban|id)\\b|حساب|هوية")
     private val PHONE_LABEL = Regex("(?i)\\b(?:tel|telephone|phone|mobile)\\b|هاتف")
     private val AMOUNT_LABEL = Regex("(?i)amount|total|jod|usd|eur|gbp|nis|ils|aed|sar|kwd|bhd|omr|مبلغ|[$€£]")
     private val DIGIT_GROUP = Regex("(?<![0-9])[0-9]{3,}(?![0-9])")

@@ -3,7 +3,10 @@
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.net.Uri
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.test.*
@@ -72,6 +75,85 @@ class ExportFlowTest {
         waitFor("open_settings"); compose.onNodeWithTag("open_settings").performClick(); waitFor("settings_export"); tap("settings_export"); waitFor("screen_export")
         waitFor("backup_passphrase")
         compose.onNodeWithTag("backup_pin").assertDoesNotExist()
+    }
+
+    @Test fun automaticLocalBackupCanBeOpenedAndEmailIsOffByDefault() {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val folderName = "Daftar-auto-test-${java.util.UUID.randomUUID()}"
+        val path = "/sdcard/Documents/$folderName"
+        fun shell(command: String) {
+            ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
+        }
+        shell("mkdir -p $path")
+        val resolver = compose.activity.contentResolver
+        val secret = "synthetic backup phrase 381"
+        var backup: Uri? = null
+        try {
+            compose.activityRule.scenario.onActivity {
+                it.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+            waitFor("screen_intro"); compose.onNode(hasText("ابدأ")).performClick()
+            waitFor("screen_pin_SETUP_ENTER"); compose.onNodeWithTag("pin_skip").performClick()
+            app.daftar.test.chooseNewBook(compose, compose::waitUntil)
+            waitFor("screen_currency_setup"); compose.onNodeWithTag("currency_JOD").performClick()
+            compose.onNodeWithTag("setup_finish").performClick()
+            waitFor("open_settings"); compose.onNodeWithTag("open_settings").performClick()
+            tap("automatic_backup_folder")
+            automation.serviceInfo = automation.serviceInfo.apply {
+                flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            }
+            fun find(node: AccessibilityNodeInfo?, matches: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
+                if (node == null) return null
+                if (matches(node)) return node
+                for (i in 0 until node.childCount) find(node.getChild(i), matches)?.let { return it }
+                return null
+            }
+            fun clickPicker(matches: (AccessibilityNodeInfo) -> Boolean): String? {
+                var node: AccessibilityNodeInfo? = null
+                compose.waitUntil(30_000) {
+                    node = automation.windows.firstNotNullOfOrNull { find(it.root, matches) }
+                    node != null
+                }
+                var target = node
+                while (target != null && !target.isClickable) target = target.parent
+                val label = target?.text?.toString()
+                org.junit.Assert.assertTrue(target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true)
+                return label
+            }
+            clickPicker { it.text?.toString() == folderName }
+            val pickLabel = clickPicker {
+                it.viewIdResourceName in setOf("android:id/button1", "com.google.android.documentsui:id/action_menu_select") && it.isEnabled
+            }
+            clickPicker { it.viewIdResourceName == "android:id/button1" && it.isEnabled && it.text?.toString() != pickLabel }
+            waitFor("automatic_backup_passphrase")
+            compose.onNodeWithTag("automatic_backup_passphrase").performTextInput(secret)
+            compose.onNodeWithTag("automatic_backup_confirmation").performTextInput(secret)
+            compose.onNodeWithTag("automatic_backup_save").performClick()
+            val context = compose.activity.applicationContext
+            val count = context.getString(app.daftar.R.string.auto_backup_count, 1)
+            compose.waitUntil(90_000) {
+                compose.onAllNodes(hasTestTag("automatic_backup_count") and hasText(count))
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
+            compose.onNodeWithTag("automatic_backup_mail").assertTextEquals(context.getString(app.daftar.R.string.auto_backup_enable_mail))
+            val tree = resolver.persistedUriPermissions.single {
+                DocumentsContract.isTreeUri(it.uri) && DocumentsContract.getTreeDocumentId(it.uri).endsWith("/$folderName")
+            }.uri
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+            backup = resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)!!.use {
+                org.junit.Assert.assertEquals(1, it.count)
+                it.moveToFirst()
+                DocumentsContract.buildDocumentUriUsingTree(tree, it.getString(0))
+            }
+            resolver.openInputStream(requireNotNull(backup))!!.use {
+                val manifest = app.daftar.data.backup.BackupReader(it, secret.toCharArray()).read()
+                org.junit.Assert.assertEquals(27, manifest.tables.size)
+                org.junit.Assert.assertTrue(manifest.totalRows > 0)
+            }
+        } finally {
+            backup?.let { DocumentsContract.deleteDocument(resolver, it) }
+            shell("rmdir $path")
+        }
     }
 
     private fun setupExport() {

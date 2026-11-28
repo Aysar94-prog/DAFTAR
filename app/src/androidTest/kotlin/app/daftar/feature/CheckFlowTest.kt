@@ -95,6 +95,25 @@ class CheckFlowTest {
         fill(); compose.onNodeWithTag("check_confirm").performClick()
         waitFor("check_detail_number"); compose.onNodeWithTag("check_detail_number").assertTextContains("00012", substring = true)
         compose.onNodeWithTag("check_detail_status").assertContentDescriptionEquals("قادم")
+        click("check_edit")
+        waitFor("screen_check_form")
+        compose.onNodeWithTag("check_number").performScrollTo().assertTextContains("00012")
+        compose.onNodeWithTag("check_number").performTextReplacement("00013")
+        compose.onNodeWithTag("check_amount").performScrollTo().performTextReplacement("75")
+        compose.onNodeWithTag("check_confirm").performClick()
+        compose.waitUntil(20_000) {
+            compose.onAllNodes(hasTestTag("check_detail_number") and hasText("00013", substring = true))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("check_detail_status").assertContentDescriptionEquals("قادم")
+        click("check_delete_recorded")
+        compose.onNodeWithTag("check_delete_recorded_confirm").performClick()
+        waitFor("screen_HOME")
+        add()
+        fill("00013")
+        compose.onNodeWithTag("check_confirm").performClick()
+        waitFor("check_detail_number")
+        compose.onNodeWithTag("check_detail_number").assertTextContains("00013", substring = true)
     }
 
     @Test fun saveIncompleteDraftCompleteThenReviewDuplicate() {

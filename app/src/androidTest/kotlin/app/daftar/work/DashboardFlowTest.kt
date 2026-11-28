@@ -3,6 +3,7 @@
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 
 import android.content.Context
+import android.view.WindowManager
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -34,7 +35,9 @@ class DashboardFlowTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private fun key() = "UI:${UUID.randomUUID()}"
-    private fun waitFor(tag: String) = compose.waitUntil(30_000) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(tag: String) = compose.waitUntil(30_000) {
+        compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+    }
     private fun tap(tag: String) { waitFor(tag); compose.onNodeWithTag(tag).performScrollTo().performClick() }
     /** The bottom navigation has no scrollable ancestor, so performScrollTo would fail there. */
     private fun tapTab(tag: String) { waitFor(tag); compose.onNodeWithTag(tag).performClick() }
@@ -52,6 +55,9 @@ class DashboardFlowTest {
         compose.onNodeWithTag(tag).performScrollTo().assertTextContains(text, substring = true)
     }
     private fun setup(): LedgerGraph {
+        compose.activityRule.scenario.onActivity {
+            it.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         waitFor("screen_intro"); compose.onNode(hasText("ابدأ")).performClick()
         waitFor("screen_pin_SETUP_ENTER"); "482916".forEach { compose.onNodeWithTag("key_$it").performClick() }
         waitFor("screen_pin_SETUP_CONFIRM"); "482916".forEach { compose.onNodeWithTag("key_$it").performClick() }
@@ -106,7 +112,31 @@ class DashboardFlowTest {
         tapTab("tab_HOME"); waitFor("screen_HOME")
         tap("dashboard_open_debts"); waitFor("screen_DEBTS")
         tapTab("tab_HOME"); waitFor("screen_HOME")
-        tap("open_check_review"); waitFor("screen_check_review")
+        val drafts = runBlocking {
+            List(3) {
+                (graph.ops.createCheckDraft(key(), draftCurrency = Currency.JOD) as Outcome.Ok).value.value
+            }
+        }
+        tapTab("fab_quick_add")
+        tapTab("quick_check")
+        waitFor("screen_check_form")
+        compose.onNodeWithTag("check_number").performScrollTo().performTextInput("00042")
+        tap("check_save_draft")
+        waitFor("screen_checks")
+        tapTab("checks_back")
+        compose.waitUntil(30_000) {
+            compose.onAllNodes(hasTestTag("open_check_review") and hasText("قائمة المراجعة (5)"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        tap("open_check_review"); waitFor("review_count_drafts")
+        compose.onNodeWithTag("review_count_drafts").assertTextEquals("عدد المسودات: 4")
+        compose.onNodeWithTag("review_empty").assertDoesNotExist()
+        drafts.forEach { waitFor("review_draft_$it") }
+        compose.onNode(hasText("00042")).performScrollTo().performClick()
+        waitFor("screen_check_form")
+        compose.onNodeWithTag("check_number").assertTextContains("00042")
+        compose.onNodeWithTag("check_form_close").performClick()
+        waitFor("review_count_drafts")
         tap("review_back"); waitFor("screen_HOME")
         tap("open_reports"); waitFor("screen_reports")
         tap("reports_back"); waitFor("screen_HOME")

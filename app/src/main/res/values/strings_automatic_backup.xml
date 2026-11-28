@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_backup_title">النسخ الاحتياطي التلقائي</string>
+    <string name="auto_backup_retention">عند تغيّر البيانات، تُحفظ نسخة مشفّرة يوميًا. يحتفظ المجلد بآخر ٣ نسخ يومية و٤ نسخ أسبوعية كحد أقصى.</string>
+    <string name="auto_backup_count">النسخ المحفوظة على الجهاز: %1$d</string>
+    <string name="auto_backup_location">مجلد النسخ: %1$s</string>
+    <string name="auto_backup_last">آخر نسخة تلقائية: %1$s</string>
+    <string name="auto_backup_verified">تم حفظ نسخة مشفّرة والتحقق منها.</string>
+    <string name="auto_backup_unchanged">البيانات لم تتغيّر منذ آخر نسخة.</string>
+    <string name="auto_backup_enable_local">تفعيل النسخ التلقائي على الجهاز</string>
+    <string name="auto_backup_change_folder">تغيير مجلد النسخ أو عبارة المرور</string>
+    <string name="auto_backup_disable_local">إيقاف النسخ التلقائي</string>
+    <string name="auto_backup_disable_notice">سيُوقَف النسخ على الجهاز والإرسال إلى الإيميل. تبقى الملفات والرسائل المحفوظة متاحة للاستعادة.</string>
+    <string name="auto_backup_local_notice">اختر عبارة تحتاجها لاستعادة النسخ. يحميها الجهاز لتشغيل النسخ في الخلفية. احتفظ بعبارات النسخ القديمة إذا غيّرت العبارة.</string>
+    <string name="auto_backup_local_folder_only">اختر مجلدًا على الجهاز، مثل مجلد داخل المستندات.</string>
+    <string name="auto_backup_folder_failed">تعذّر الوصول إلى مجلد النسخ. اختر المجلد مجددًا.</string>
+    <string name="auto_backup_local_failed">تعذّر حفظ النسخة. تحقق من المساحة والمجلد؛ سيعيد دفتر المحاولة.</string>
+    <string name="auto_backup_key_failed">تعذّر فتح بيانات إعداد النسخ. أعد إدخال عبارة المرور أو بيانات البريد.</string>
+    <string name="auto_backup_settings_failed">تعذّر حفظ إعداد النسخ. جرّب مرة أخرى.</string>
+    <string name="auto_backup_mail_title">نسخة إلى الإيميل (اختياري)</string>
+    <string name="auto_backup_mail_to">عنوان الاستلام: %1$s</string>
+    <string name="auto_backup_enable_mail">تفعيل الإرسال إلى الإيميل</string>
+    <string name="auto_backup_edit_mail">تغيير إعدادات الإيميل</string>
+    <string name="auto_backup_disable_mail">إيقاف الإرسال إلى الإيميل</string>
+    <string name="auto_backup_sender">عنوان Gmail المرسل</string>
+    <string name="auto_backup_recipient">عنوان الاستلام</string>
+    <string name="auto_backup_app_password">كلمة مرور تطبيق Google</string>
+    <string name="auto_backup_mail_notice">سيُرسل دفتر النسخ المشفّرة إلى العنوان أدناه. استخدم كلمة مرور تطبيق Google. تبقى الرسائل في صندوق البريد، وسقف المرفق ١٧ ميبيبايت.</string>
+    <string name="auto_backup_mail_invalid">تحقق من عناوين الإيميل وكلمة مرور التطبيق المكوّنة من ١٦ خانة.</string>
+    <string name="auto_backup_mail_accepted">خادم Gmail قبِل أحدث نسخة للإرسال.</string>
+    <string name="auto_backup_mail_oversize">حجم النسخة تجاوز سقف المرفق. النسخة متاحة في مجلد الجهاز.</string>
+    <string name="auto_backup_mail_rejected">رفض خادم Gmail الإرسال. تحقق من العناوين وكلمة مرور التطبيق.</string>
+    <string name="auto_backup_mail_file_changed">تغيّر ملف النسخة بعد التحقق منه وتعذّر إرساله.</string>
+    <string name="auto_backup_mail_retry">الإرسال قيد إعادة المحاولة عند توفر الاتصال.</string>
+</resources>

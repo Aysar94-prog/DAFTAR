@@ -76,6 +76,7 @@ fun SettingsScreen(onBack: () -> Unit, onCurrencies: () -> Unit, onCategories: (
             app.daftar.feature.backup.BackupReminder(onExport)
             SettingRow(stringResource(R.string.backup_title), Modifier.testTag("settings_export"), onExport)
             SettingRow(stringResource(R.string.restore_title), Modifier.testTag("settings_restore"), onRestore)
+            app.daftar.feature.backup.AutomaticBackupSettings()
             val storage: app.daftar.feature.documents.DocumentsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
             val used by storage.used.collectAsStateWithLifecycle()
             Text(stringResource(R.string.doc_storage,used),modifier=Modifier.testTag("document_storage_used"))

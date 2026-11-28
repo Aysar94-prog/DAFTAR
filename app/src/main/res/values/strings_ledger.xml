@@ -137,7 +137,7 @@
     <!-- SCR-37 -->
     <string name="settings_title">الإعدادات</string>
     <string name="settings_currencies">العملات والرصيد الافتتاحي</string>
-    <string name="settings_local_only">بياناتك محفوظة على هذا الجهاز فقط ولا تُنسخ تلقائياً. التصدير المشفّر يأتي في مرحلة لاحقة.</string>
+    <string name="settings_local_only">يعمل دفتر محليًا. يمكنك تصدير نسخة مشفّرة أو تفعيل النسخ التلقائي من الإعدادات.</string>
     <string name="settings_add_currency">إضافة عملة</string>
     <string name="settings_default_currency">العملة الافتراضية</string>
     <string name="settings_opening_current">الرصيد الافتتاحي الحالي: %1$s</string>

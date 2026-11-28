@@ -641,11 +641,17 @@ class FinancialOps(
 
     /** M04-P05: detach and soft-delete an exclusively owned image atomically; file cleanup is recoverable. */
     suspend fun deleteCheckDraft(operationKey: String, checkId: String, expectedVersion: Int): Outcome<OpResult<String>, OpError> =
-        inOperation(operationKey, "DELETE_CHECK_DRAFT") {
+        deleteCheck(operationKey, checkId, expectedVersion, draft = true)
+
+    suspend fun deleteRecordedCheck(operationKey: String, checkId: String, expectedVersion: Int): Outcome<OpResult<String>, OpError> =
+        deleteCheck(operationKey, checkId, expectedVersion, draft = false)
+
+    private suspend fun deleteCheck(operationKey: String, checkId: String, expectedVersion: Int, draft: Boolean): Outcome<OpResult<String>, OpError> =
+        inOperation(operationKey, if (draft) "DELETE_CHECK_DRAFT" else "DELETE_RECORDED_CHECK") {
             val row = checks.find(checkId) ?: return@inOperation Outcome.Err(OpError.NotFound)
             if (row.version != expectedVersion) return@inOperation Outcome.Err(OpError.StaleVersion)
-            if (row.status != "DRAFT") return@inOperation Outcome.Err(OpError.Rule(DomainError.CheckRule(CheckFailure.INVALID_TRANSITION)))
-            if (checks.linkHistoryCount(checkId) > 0) {
+            if ((row.status == "DRAFT") != draft) return@inOperation Outcome.Err(OpError.Rule(DomainError.CheckRule(CheckFailure.INVALID_TRANSITION)))
+            if (checks.linkHistoryCount(checkId) > 0 || checks.settlements(checkId).isNotEmpty()) {
                 return@inOperation Outcome.Err(OpError.Rule(DomainError.InconsistentLink))
             }
             checks.deleteSuggestions(checkId)
@@ -653,7 +659,7 @@ class FinancialOps(
             val documents = listOfNotNull(row.imageDocumentId) // Other detached archive documents remain available.
             checks.deleteDocumentLinks(checkId)
             faultInjector("check-draft-links-deleted")
-            checks.deleteDraft(checkId)
+            checks.deleteCheck(checkId)
             faultInjector("check-draft-deleted")
             for (doc in documents) if (db.documentDao().referenceCount(doc) == 0) {
                 db.documentDao().markDeleted(doc, now())
@@ -827,6 +833,55 @@ class FinancialOps(
             faultInjector("check-confirmed")
             Outcome.Ok(movement.id)
         }
+
+    /** Replace the details of a confirmed open check without deleting its identity or history. */
+    suspend fun editOpenCheck(
+        operationKey: String, checkId: String, expectedVersion: Int,
+        fields: CheckFields, reminderOffsets: Int, imageDocumentId: String? = null, acknowledgeDuplicate: Boolean = false,
+    ): Outcome<OpResult<String>, OpError> = inOperation(operationKey, "EDIT_OPEN_CHECK") {
+        val row = checks.find(checkId) ?: return@inOperation Outcome.Err(OpError.NotFound)
+        if (row.version != expectedVersion) return@inOperation Outcome.Err(OpError.StaleVersion)
+        if (row.status !in setOf(CheckStatus.UPCOMING.name, CheckStatus.POSTPONED.name) ||
+            row.processingState != "NONE" || checks.liveSettlement(checkId) != null
+        ) return@inOperation Outcome.Err(OpError.Rule(DomainError.CheckRule(CheckFailure.INVALID_TRANSITION)))
+
+        CheckRules.validate(fields, clock.today())?.let { return@inOperation Outcome.Err(OpError.Rule(it)) }
+        val amount = requireNotNull(fields.amount)
+        val due = requireNotNull(fields.dueDate)
+        if (db.currencyDao().find(amount.currency.code) == null) return@inOperation Outcome.Err(OpError.CurrencyNotEnabled)
+        fields.categoryId?.let { if (loadCategory(it)?.kind != CategoryKind.EXPENSE) return@inOperation Outcome.Err(OpError.CategoryUnavailable) }
+        if (checks.coverageLinks(checkId).any { link ->
+                debts.find(link.debtId)?.currency != amount.currency.code || (link.overlapAmountMinor ?: 0L) > amount.minor
+            }) return@inOperation Outcome.Err(OpError.Rule(DomainError.InconsistentLink))
+        val imageId = imageDocumentId ?: row.imageDocumentId
+        if (imageDocumentId != null && imageDocumentId != row.imageDocumentId) {
+            val doc = db.documentDao().find(imageDocumentId)
+            if (doc == null || doc.deletedAt != null || !doc.mediaType.startsWith("image/"))
+                return@inOperation Outcome.Err(OpError.NotFound)
+        }
+        val dateChanged = row.dueDate != due.toString()
+        val updated = row.withFields(fields).copy(
+            reminderOffsets = reminderOffsets, imageDocumentId = imageId,
+            dueRevision = row.dueRevision + if (dateChanged) 1 else 0,
+        )
+        val updatedNumber = updated.checkNumber
+        if (!acknowledgeDuplicate && updatedNumber != null && (updatedNumber != row.checkNumber || updated.bankName != row.bankName) &&
+            checks.duplicates(checkId, updatedNumber, updated.bankName.orEmpty()).isNotEmpty()
+        ) return@inOperation Outcome.Err(OpError.Rule(DomainError.CheckRule(CheckFailure.DUPLICATE_NUMBER)))
+        if (updated != row) {
+            checks.update(updated.copy(version = row.version + 1))
+            if (imageId != null && imageId != row.imageDocumentId && imageId !in checks.documentIds(checkId)) {
+                checks.insertDocument(CheckDocumentEntity(checkId, imageId, now()))
+            }
+            if (dateChanged) {
+                db.obligationDao().insertDueDateChange(DueDateChangeEntity(UUID.randomUUID().toString(), "CHECK", checkId,
+                    requireNotNull(row.dueDate), due.toString(), updated.dueRevision, now(), null))
+            }
+            faultInjector("check-details-edited")
+            reconcileCheckInsideTransaction(checkId)
+        }
+        Outcome.Ok(checkId)
+    }
 
     /** Explicit repair of an anomalous open check; no guessed fields and no second movement. */
     suspend fun repairCheck(operationKey: String, checkId: String, expectedVersion: Int, fields: CheckFields): Outcome<OpResult<String>, OpError> =

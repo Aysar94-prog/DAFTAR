@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 /** M04-P04: activation for today/past is enabled only with M04-P06 reconciliation. */
 object CheckFeatures { const val immediatePayment = true }
 fun requiresImmediatePayment(due: LocalDate, today: LocalDate) = !due.isAfter(today)
-enum class CheckMessage { AMOUNT, CURRENCY, DATE, CATEGORY, PURPOSE, FUTURE_ONLY, TOO_FAR, STALE, FAILED, LINKED, OVERLAP, TRANSITION }
+enum class CheckMessage { AMOUNT, CURRENCY, DATE, CATEGORY, PURPOSE, FUTURE_ONLY, TOO_FAR, STALE, FAILED, LINKED, OVERLAP, TRANSITION, DUPLICATE }
 
 fun OpError.checkMessage(): CheckMessage = when (this) {
     OpError.StaleVersion -> CheckMessage.STALE
@@ -46,6 +46,7 @@ fun OpError.checkMessage(): CheckMessage = when (this) {
         is DomainError.CheckRule -> when (e.reason) {
             CheckFailure.INVALID_OVERLAP -> CheckMessage.OVERLAP
             CheckFailure.INVALID_TRANSITION -> CheckMessage.TRANSITION
+            CheckFailure.DUPLICATE_NUMBER -> CheckMessage.DUPLICATE
             else -> CheckMessage.FAILED
         }
         else -> CheckMessage.FAILED
@@ -54,7 +55,7 @@ fun OpError.checkMessage(): CheckMessage = when (this) {
 }
 
 data class CheckFormState(
-    val repair: Boolean = false, val purposeReviewed: Boolean = true,
+    val repair: Boolean = false, val editing: Boolean = false, val purposeReviewed: Boolean = true,
     val loaded: Boolean = false, val checkId: String? = null, val version: Int = 1,
     val amount: String = "", val currency: Currency? = null, val currencies: List<Currency> = emptyList(),
     val due: LocalDate? = null, val today: LocalDate = LocalDate.now(), val number: String = "",
@@ -101,20 +102,23 @@ class CheckFormViewModel @Inject constructor(private val graph: LedgerGraph, pri
                 events.send(CheckSaved(draftId, false, deleted = true)); return@launch
             }
             val repair = row != null && row.status in setOf("UPCOMING", "POSTPONED") && row.processingState in setOf("NEEDS_REPAIR", "NEEDS_CLASSIFICATION")
+            val editing = row != null && row.status in setOf("UPCOMING", "POSTPONED") && row.processingState == "NONE"
             val repaired = row != null && saved.get<String>("repair_key")?.let { graph.db.operationLogDao().find(it) } != null
+            val edited = row != null && saved.get<String>("full_edit_key")?.let { graph.db.operationLogDao().find(it) } != null
             val activated = row != null && row.status != "DRAFT" && saved.get<String>("activate_key")?.let { graph.db.operationLogDao().find(it) } != null
-            if (row != null && (activated || repaired || saved.contains("finished_active"))) {
+            if (row != null && (activated || repaired || edited || saved.contains("finished_active"))) {
                 _state.update { it.copy(loaded = true, busy = false, finished = true, checkId = row.id) }
-                events.send(CheckSaved(row.id, activated || repaired || saved.get<Boolean>("finished_active") == true)); return@launch
+                events.send(CheckSaved(row.id, activated || repaired || edited || saved.get<Boolean>("finished_active") == true)); return@launch
             }
-            if ((checkId != null && row == null) || (row != null && row.status != "DRAFT" && !repair)) {
+            if ((checkId != null && row == null) || (row != null && row.status != "DRAFT" && !repair && !editing)) {
                 _state.update { it.copy(busy = false, message = CheckMessage.TRANSITION) }; return@launch
             }
             val all = graph.db.currencyDao().all()
             val default = all.firstOrNull { it.isDefault }?.code ?: all.firstOrNull()?.code
             val f = row?.fields()
             val precise = row == null || graph.db.checkDao().amountStorageType(row.id) == "integer"
-            val base = CheckFormState(repair = repair, purposeReviewed = !repair || (f?.purpose != null && f.classification == f.purpose?.classification), loaded = true, checkId = row?.id, version = row?.version ?: 1,
+            val editVersion = if (editing) saved.get<Int>("edit_version") ?: requireNotNull(row).version.also { saved["edit_version"] = it } else row?.version ?: 1
+            val base = CheckFormState(repair = repair, editing = editing, purposeReviewed = !repair || (f?.purpose != null && f.classification == f.purpose?.classification), loaded = true, checkId = row?.id, version = editVersion,
                 amount = if (precise) f?.amount?.toMajor()?.toPlainString().orEmpty() else "",
                 currency = if (repair) row?.currency?.let(Currency::fromCode)?.takeIf { it.code in all.map { c -> c.code } } else row?.currency?.let(Currency::fromCode) ?: Currency.fromCode(default.orEmpty()),
                 currencies = all.mapNotNull { Currency.fromCode(it.code) }, due = f?.dueDate, today = graph.clock.today(),
@@ -122,16 +126,19 @@ class CheckFormViewModel @Inject constructor(private val graph: LedgerGraph, pri
                 purpose = f?.purpose ?: CheckPurpose.OTHER_PAYMENT, categoryId = f?.categoryId?.takeIf { id -> graph.db.categoryDao().active("EXPENSE").any { it.id == id } },
                 categories = graph.db.categoryDao().active("EXPENSE"),
                 reminders = row?.let { ReminderPlanner.offsetsOf(it.reminderOffsets).toSet() } ?: settings.current().defaultOffsets)
-            _state.value = base.copy(imageDocumentId = row?.imageDocumentId, suggestions = if (repair) emptyList() else row?.let { graph.db.checkDao().suggestions(it.id) } ?: emptyList(),
+            val selectedCurrency = saved.get<String>("currency")?.let(Currency::fromCode) ?: base.currency
+            val suggestions = if (repair || editing || row == null) emptyList() else graph.db.checkDao().suggestions(row.id)
+                .filter { it.field != "AMOUNT" || CheckFieldParser.isPlausibleAmountToken(it.suggestedValue) }
+            _state.value = base.copy(imageDocumentId = if (editing) saved.get<String>("replacement_image") ?: row?.imageDocumentId else row?.imageDocumentId, suggestions = suggestions,
                 reviewedFields = saved.get<ArrayList<String>>("reviewed_fields")?.toSet() ?: emptySet(), amount = saved["amount"] ?: base.amount, number = saved["number"] ?: base.number,
                 bank = saved["bank"] ?: base.bank, payee = saved["payee"] ?: base.payee, note = saved["note"] ?: base.note,
-                currency = saved.get<String>("currency")?.let(Currency::fromCode) ?: base.currency,
+                currency = selectedCurrency,
                 due = if (saved.contains("due")) saved.get<String>("due")?.takeIf { it.isNotEmpty() }?.let(LocalDate::parse) else base.due,
                 purpose = saved.get<String>("purpose")?.let(CheckPurpose::valueOf) ?: base.purpose,
                 purposeReviewed = saved.get<String>("purpose") != null || base.purposeReviewed,
                 categoryId = if (saved.contains("category")) saved.get<String>("category")?.takeIf { it.isNotEmpty() } else base.categoryId,
                 reminders = saved.get<Int>("reminders")?.let { ReminderPlanner.offsetsOf(it).toSet() } ?: base.reminders)
-            if (row?.imageDocumentId != null) refreshImage(row.id)
+            if (row != null && _state.value.imageDocumentId != null) refreshImage(row.id)
             saved.get<String>("pending_import_job")?.let { jobId ->
                 val job = graph.db.importJobDao().find(jobId)
                 val media = DocumentMediaType.entries.firstOrNull { it.mime == job?.detectedMediaType }
@@ -140,7 +147,7 @@ class CheckFormViewModel @Inject constructor(private val graph: LedgerGraph, pri
                 if (job != null && media != null && size != null && sha != null && duplicate != null &&
                     job.state in setOf(ImportState.VERIFIED.name, ImportState.COMMITTED.name)) {
                     _state.update { it.copy(duplicateImport = StagedImport(jobId, media, size, sha, job.pageCount, duplicate)) }
-                } else if (job?.state == ImportState.COMMITTED.name && fileId != null && row == null) {
+                } else if (job?.state == ImportState.COMMITTED.name && fileId != null && (row == null || editing)) {
                     attachImported(graph.db.documentDao().findByPrivateFileId(fileId)?.id)
                     saved.remove<String>("pending_import_job")
                 }
@@ -205,7 +212,7 @@ class CheckFormViewModel @Inject constructor(private val graph: LedgerGraph, pri
     }
     fun deleteDraft() {
         val s = _state.value; val id = s.checkId ?: return
-        if (!s.loaded || s.busy || s.finished || s.importing) return
+        if (!s.loaded || s.busy || s.finished || s.importing || s.editing) return
         _state.update { it.copy(busy = true, message = null) }
         viewModelScope.launch { try {
             when (val r = graph.ops.deleteCheckDraft(key("delete_key"), id, s.version)) {
@@ -215,7 +222,8 @@ class CheckFormViewModel @Inject constructor(private val graph: LedgerGraph, pri
         } finally { _state.update { it.copy(busy = false) } } }
     }
     fun importImage(open: () -> InputStream?, size: Long?, type: String?, source: ImportSource, cleanup: () -> Unit = {}) {
-        if (_state.value.checkId != null || _state.value.importing || _state.value.busy) { cleanup(); return }
+        if ((_state.value.checkId != null && !_state.value.editing) || _state.value.importing || _state.value.busy ||
+            _state.value.ocrStatus == "RUNNING") { cleanup(); return }
         _state.update { it.copy(importing = true, message = null) }
         viewModelScope.launch { try {
             val service = graph.attachments() ?: throw java.io.IOException()
@@ -239,7 +247,7 @@ class CheckFormViewModel @Inject constructor(private val graph: LedgerGraph, pri
     }
     fun resolveImportDuplicate(reuse: Boolean) {
         val staged = _state.value.duplicateImport ?: return
-        if (_state.value.importing || _state.value.finished || _state.value.checkId != null) return
+        if (_state.value.importing || _state.value.finished || (_state.value.checkId != null && !_state.value.editing)) return
         _state.update { it.copy(importing = true) }
         viewModelScope.launch { try {
             val service = graph.attachments() ?: throw java.io.IOException()
@@ -261,6 +269,15 @@ class CheckFormViewModel @Inject constructor(private val graph: LedgerGraph, pri
     }
     private suspend fun attachImported(doc: String?) {
         if (doc == null) { fail(CheckMessage.FAILED); return }
+        if (_state.value.editing) {
+            val id = _state.value.checkId ?: return
+            saved["replacement_image"] = doc
+            saved.remove<Int>("image_rotation")
+            _state.update { it.copy(imageDocumentId = doc, image = null, suggestions = emptyList(), ocrStatus = "NONE") }
+            refreshImage(id)
+            runOcr()
+            return
+        }
         saved["import_doc"] = doc // No source URI or plaintext path.
         when (val r = graph.ops.createCheckDraft(key("create_key"), imageDocumentId = doc, draftCurrency = _state.value.currency,
             reminderOffsets = ReminderPlanner.maskOf(_state.value.reminders))) {
@@ -275,19 +292,23 @@ class CheckFormViewModel @Inject constructor(private val graph: LedgerGraph, pri
     }
     private suspend fun refreshImage(id: String) {
         try {
-            val image = graph.checkOcr()?.preview(id, saved["image_rotation"] ?: 0)
+            val service = graph.checkOcr()
+            val rotation = saved.get<Int>("image_rotation") ?: 0
+            val replacement = saved.get<String>("replacement_image")
+            val image = if (replacement == null) service?.preview(id, rotation) else service?.previewDocument(replacement, rotation)
             _state.update { it.copy(image = image, ocrStatus = if (image == null) "FAILED" else it.ocrStatus) }
         } catch (e: CancellationException) { throw e } catch (_: OutOfMemoryError) { _state.update { it.copy(ocrStatus = "FAILED") } } catch (_: Exception) { _state.update { it.copy(ocrStatus = "FAILED") } }
     }
     fun runOcr(rotate: Boolean = false) {
-        val id = _state.value.checkId ?: return; val currency = _state.value.currency ?: return
-        if (_state.value.repair || _state.value.ocrStatus == "RUNNING" || _state.value.finished) return
+        val form = _state.value
+        val id = form.checkId ?: return; val currency = form.currency ?: return
+        if (form.repair || form.ocrStatus == "RUNNING" || form.finished) return
         if (rotate) saved["image_rotation"] = ((saved.get<Int>("image_rotation") ?: 0) + 90) % 360
         _state.update { it.copy(ocrStatus = "RUNNING", ocrSourceKnown = false,
             ocrRemoteAmountAttempted = false, ocrRemoteDateAttempted = false,
             ocrRemoteAmountSuggested = false, ocrRemoteDateSuggested = false) }
         viewModelScope.launch { try {
-            val result = graph.checkOcr()?.run(id, currency, saved["image_rotation"] ?: 0)
+            val result = graph.checkOcr()?.run(id, currency, saved["image_rotation"] ?: 0, saved["replacement_image"], form.editing)
             if (result == null) _state.update { it.copy(ocrStatus = "FAILED") }
             else _state.update { it.copy(image = result.bitmap, ocrLines = result.lines, suggestions = result.suggestions,
                 ocrSourceKnown = true, ocrRemoteAmountAttempted = result.remoteAmountAttempted,
@@ -307,7 +328,7 @@ class CheckFormViewModel @Inject constructor(private val graph: LedgerGraph, pri
         }
     }
 
-    fun saveDraft() { if (!_state.value.repair) persist(false, false) }
+    fun saveDraft() { if (!_state.value.repair && !_state.value.editing) persist(false, false) }
     fun confirm(acknowledgeDuplicate: Boolean = false) = persist(true, acknowledgeDuplicate)
     private fun persist(active: Boolean, acknowledge: Boolean) {
         val s = _state.value
@@ -322,6 +343,24 @@ class CheckFormViewModel @Inject constructor(private val graph: LedgerGraph, pri
                     when (val r = graph.ops.repairCheck(key("repair_key"), id, s.version, f)) {
                         is Outcome.Err -> { fail(r.error.checkMessage()); return@launch }
                         is Outcome.Ok -> { saved["finished_active"] = true; _state.update { it.copy(finished = true) }; events.send(CheckSaved(id, true)) }
+                    }
+                    return@launch
+                }
+                if (s.editing) {
+                    val id = s.checkId ?: return@launch
+                    val result = graph.ops.editOpenCheck(key("full_edit_key"), id, s.version, f,
+                        ReminderPlanner.maskOf(s.reminders), saved["replacement_image"], acknowledge)
+                    when (result) {
+                        is Outcome.Ok -> {
+                            saved["finished_active"] = true
+                            _state.update { it.copy(finished = true) }
+                            events.send(CheckSaved(id, true))
+                        }
+                        is Outcome.Err -> if (result.error.checkMessage() == CheckMessage.DUPLICATE) {
+                            _state.update { it.copy(duplicates = emptyList()) }
+                            val matches = f.number?.let { graph.db.checkDao().duplicates(id, it, f.bankName.orEmpty()) }.orEmpty()
+                            if (matches.isEmpty()) fail(CheckMessage.DUPLICATE) else _state.update { it.copy(duplicates = matches) }
+                        } else fail(result.error.checkMessage())
                     }
                     return@launch
                 }
@@ -381,7 +420,8 @@ class ChecksViewModel @Inject constructor(private val graph: LedgerGraph, privat
 
 data class LinkedDebt(val link: DebtCheckLinkEntity, val debt: DebtEntity, val applied: Boolean = false)
 data class CheckDetailState(val check: CheckEntity? = null, val links: List<LinkedDebt> = emptyList(),
-    val settlement: CheckSettlementEntity? = null, val movement: MovementWithState? = null, val documentCount: Int = 0, val busy: Boolean = false, val message: CheckMessage? = null)
+    val settlement: CheckSettlementEntity? = null, val movement: MovementWithState? = null, val documentCount: Int = 0, val busy: Boolean = false, val message: CheckMessage? = null,
+    val canDelete: Boolean = false)
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class CheckDetailViewModel @Inject constructor(private val graph: LedgerGraph, private val saved: SavedStateHandle) : ViewModel() {
@@ -391,12 +431,14 @@ class CheckDetailViewModel @Inject constructor(private val graph: LedgerGraph, p
     private val extra = MutableStateFlow(false to null as CheckMessage?)
     val state = combine(id.filterNotNull().flatMapLatest { graph.db.checkDao().observe(it) },
         graph.db.checkDao().observeLinks(), graph.db.debtDao().observeAll(), graph.db.movementDao().observeAll(), extra) { c, links, debts, movements, x ->
-        val settlement = c?.let { graph.db.checkDao().settlements(it.id).find { s -> s.reversedAt == null } }
+        val history = c?.let { graph.db.checkDao().settlements(it.id) }.orEmpty()
+        val settlement = history.find { it.reversedAt == null }
         val linked = links.filter { it.checkId == c?.id }.mapNotNull { l -> debts.find { it.id == l.debtId }?.let { d ->
             val applied = settlement != null && graph.db.debtDao().settlements(d.id).any { it.movementId == settlement.movementId && it.reversedAt == null }
             LinkedDebt(l, d, applied)
         } }
-        CheckDetailState(c, linked, settlement, movements.find { it.id == settlement?.movementId }, c?.let { graph.db.checkDao().documentIds(it.id).size } ?: 0, x.first, x.second)
+        CheckDetailState(c, linked, settlement, movements.find { it.id == settlement?.movementId }, c?.let { graph.db.checkDao().documentIds(it.id).size } ?: 0, x.first, x.second,
+            canDelete = c != null && c.status != "DRAFT" && history.isEmpty() && graph.db.checkDao().linkHistoryCount(c.id) == 0)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CheckDetailState())
     fun load(checkId: String) { id.value = checkId }
     fun openAction() { saved["action_key"] = "UI:${UUID.randomUUID()}"; extra.value = false to null }
@@ -411,6 +453,14 @@ class CheckDetailViewModel @Inject constructor(private val graph: LedgerGraph, p
     fun confirmPayment() {
         val c = state.value.check ?: return
         act("confirm_${c.id}_${c.version}", { k -> graph.ops.confirmAssumedPayment(k, c.id, c.version) }, {})
+    }
+    fun deleteCheck(expectedVersion: Int, onDone: () -> Unit) {
+        val c = state.value.check ?: return
+        act("delete_${c.id}_$expectedVersion", { key ->
+            val result = graph.ops.deleteRecordedCheck(key, c.id, expectedVersion)
+            if (result is Outcome.Ok) withContext(Dispatchers.IO) { graph.attachments()?.cleanupDeletedCopies() }
+            result
+        }, onDone)
     }
     fun unlink(linkId: String) = act("unlink_$linkId", { k -> graph.ops.unlinkDebtCheck(k, linkId) }, {})
     private fun act(name: String, block: suspend (String) -> Outcome<OpResult<String>, OpError>, done: () -> Unit) {

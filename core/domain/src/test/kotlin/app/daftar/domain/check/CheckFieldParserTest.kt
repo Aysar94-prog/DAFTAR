@@ -31,6 +31,28 @@ class CheckFieldParserTest {
         assertEquals(listOf("2000.00"), parsed.filter { it.field == SuggestedField.AMOUNT }.map { it.value })
         assertTrue(parsed.none { it.field == SuggestedField.CHECK_NUMBER })
     }
+    @Test fun eightDigitsSuggestASerialAndTheAmountStopsAtFiveWholeDigits() {
+        val lines = listOf(
+            OcrLine("٠١٢٣٤٥٦٧", top = 30),
+            OcrLine("ID 23456789", top = 100),
+            OcrLine("Tel: 34567890", top = 200),
+            OcrLine("99٬999٫99", amountRegion = true),
+            OcrLine("100,000", amountRegion = true),
+            OcrLine("00123456", amountRegion = true),
+            OcrLine("Amount 12345678", amountRegion = true),
+        )
+        val parsed = parser.parse(lines, Currency.ILS, 1000)
+        assertEquals(listOf("01234567", "00123456"), parsed.filter { it.field == SuggestedField.CHECK_NUMBER }.map { it.value })
+        assertEquals(listOf("99999.99"), parsed.filter { it.field == SuggestedField.AMOUNT }.map { it.value })
+    }
+    @Test fun knownBankDatesAreDayFirstAndConflictingReadsStayVisible() {
+        val lines = listOf(OcrLine("BANK OF PALESTINE"),
+            OcrLine("٠٣ / ٠٤ / ٢٠٢٦", dateRegion = true),
+            OcrLine("15/12/2026", dateRegion = true))
+        val dates = parser.parse(lines, Currency.ILS, 1000).filter { it.field == SuggestedField.DUE_DATE }
+        assertEquals(listOf("2026-04-03", "2026-12-15"), dates.map { it.value })
+        assertTrue(dates.all { it.confidence <= 0.55 })
+    }
     @Test fun datesAreStrictDayMonthAndAmbiguityIsExplicit() {
         val parsed = parser.parse(listOf(OcrLine("Due 03/04/2026"), OcrLine("31-02-2026"), OcrLine("18.10.26")), Currency.JOD, 1000)
         val dates = parsed.filter { it.field == SuggestedField.DUE_DATE }

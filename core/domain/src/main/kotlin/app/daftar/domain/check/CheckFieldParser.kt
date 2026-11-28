@@ -34,10 +34,12 @@ class CheckFieldParser(private val banks: Set<String> = emptySet()) {
         val result = mutableListOf<CheckSuggestion>()
         val amounts = mutableListOf<Pair<String, OcrLine>>()
         val hasDateRegion = lines.any { it.dateRegion }
+        val hasAmountRegion = lines.any { it.amountRegion }
+        val knownDayFirst = lines.any { DAY_FIRST_BANK.containsMatchIn(it.text) }
         for (line in lines) {
-            val text = line.text
-            val dates = if (!hasDateRegion || line.dateRegion) DATE.findAll(text).toList() else emptyList()
-            dates.forEach { m ->
+            val text = normalizeDigits(line.text)
+            val dates = DATE.findAll(text).toList()
+            dates.filter { !line.amountRegion && (!hasDateRegion || line.dateRegion) }.forEach { m ->
                 val a = m.groupValues[1].toInt(); val b = m.groupValues[2].toInt()
                 val year = m.groupValues[3].toInt().let { if (it < 100) 2000 + it else it }
                 val dmy = runCatching { LocalDate.of(year, b, a) }.getOrNull()
@@ -48,33 +50,45 @@ class CheckFieldParser(private val banks: Set<String> = emptySet()) {
                     line.dateEvidenceCount == 2 -> 0.7
                     else -> 0.8 // Preserve parser behavior for non-image callers and existing inputs.
                 }
-                if (dmy != null) result += CheckSuggestion(SuggestedField.DUE_DATE, dmy.toString(), if (mdy != null && mdy != dmy) 0.35 else evidenceConfidence, line)
-                if (dmy != null && mdy != null && mdy != dmy) result += CheckSuggestion(SuggestedField.DUE_DATE, mdy.toString(), 0.35, line)
+                val ambiguousOrder = !knownDayFirst && mdy != null && mdy != dmy
+                if (dmy != null) result += CheckSuggestion(SuggestedField.DUE_DATE, dmy.toString(), if (ambiguousOrder) 0.35 else evidenceConfidence, line)
+                if (dmy != null && mdy != null && ambiguousOrder) result += CheckSuggestion(SuggestedField.DUE_DATE, mdy.toString(), 0.35, line)
             }
             val accountLabel = ACCOUNT_LABEL.containsMatchIn(text)
-            val nearNumber = !line.amountRegion && !accountLabel && NUMBER_LABEL.containsMatchIn(text)
+            val nearNumber = !line.amountRegion && !line.dateRegion && !accountLabel && NUMBER_LABEL.containsMatchIn(text)
             // MICR/E-13B is printed on a distinctive dashed line, which may be anywhere after a
             // photo is rotated. Require both that marker and exactly one number to avoid picking
             // account/routing numbers from a multi-number machine-readable line.
-            val micrRow = !line.amountRegion && !accountLabel && (line.checkNumberRegion || MICR_MARKER.containsMatchIn(text))
+            val micrRow = !line.amountRegion && !line.dateRegion && !accountLabel && (line.checkNumberRegion || MICR_MARKER.containsMatchIn(text))
+            val candidates = DIGITS.findAll(text).filter { m -> dates.none { m.range.first in it.range } }.toList()
+            val expectedLength = candidates.filter { it.value.length == EXPECTED_CHECK_DIGITS }
             if (nearNumber || micrRow) {
-                val candidates = DIGITS.findAll(text).filter { m -> dates.none { m.range.first in it.range } }.toList()
                 (when {
                     line.checkNumberRegion -> candidates.firstOrNull()
                     micrRow && !nearNumber -> candidates.singleOrNull()
-                    else -> candidates.maxByOrNull { it.value.length }
+                    else -> expectedLength.singleOrNull() ?: candidates.singleOrNull()
                 })?.let {
-                    result += CheckSuggestion(SuggestedField.CHECK_NUMBER, it.value, 0.65, line)
+                    val confidence = when {
+                        line.checkNumberRegion && it.value.length == EXPECTED_CHECK_DIGITS -> 0.85
+                        it.value.length == EXPECTED_CHECK_DIGITS -> 0.75
+                        else -> 0.65
+                    }
+                    result += CheckSuggestion(SuggestedField.CHECK_NUMBER, it.value, confidence, line)
                 }
             }
-            val nearAmount = line.amountRegion || AMOUNT_LABEL.containsMatchIn(text) || currency.code in text.uppercase(Locale.ROOT)
-            if (!nearNumber && !micrRow && (nearAmount || !LETTERS.containsMatchIn(text))) {
+            val labelledAmount = AMOUNT_LABEL.containsMatchIn(text) || currency.code in text.uppercase(Locale.ROOT)
+            val nearAmount = line.amountRegion || labelledAmount
+            if (!nearNumber && !micrRow && !labelledAmount && !line.dateRegion && !accountLabel) {
+                expectedLength.forEach {
+                    result += CheckSuggestion(SuggestedField.CHECK_NUMBER, it.value, 0.45, line)
+                }
+            }
+            if (!nearNumber && !micrRow && !accountLabel && !line.dateRegion && (!hasAmountRegion || line.amountRegion) &&
+                (nearAmount || !LETTERS.containsMatchIn(text))) {
                 val matches = AMOUNT.findAll(text).filter { m -> dates.none { m.range.first in it.range } }.toList()
                 matches.filter { m -> !line.amountRegion || matches.size == 1 || m.value.any(Char::isWhitespace) || m.value.count(Char::isDigit) >= 3 }.forEach { m ->
-                    val raw = m.value.trim()
-                    // A single comma followed by 1..2 decimals is decimal-comma notation, not grouping.
-                    val normalized = if (raw.count { it == ',' } == 1 && '.' !in raw && raw.substringAfter(',').length in 1..2)
-                        raw.replace(',', '.') else raw
+                    val normalized = normalizeAmountToken(m.value)
+                    if (!isPlausibleAmountToken(normalized)) return@forEach
                     when (val r = AmountParser.parse(normalized, currency)) {
                         is Outcome.Ok -> amounts += r.value.toMajor().toPlainString() to line
                         is Outcome.Err -> Unit
@@ -87,16 +101,36 @@ class CheckFieldParser(private val banks: Set<String> = emptySet()) {
         }
         val unique = amounts.distinctBy { it.first }
         unique.forEach { (value, line) -> result += CheckSuggestion(SuggestedField.AMOUNT, value, if (unique.size == 1) 0.85 else 0.3, line) }
-        return result.distinctBy { it.field to it.value }
+        val deduplicated = result.groupBy { it.field to it.value }.values.map { suggestions -> suggestions.maxBy { it.confidence } }
+        val competingDateReads = hasDateRegion && deduplicated.count { it.field == SuggestedField.DUE_DATE } > 1
+        return deduplicated.map {
+            if (competingDateReads && it.field == SuggestedField.DUE_DATE) it.copy(confidence = minOf(it.confidence, 0.55)) else it
+        }.sortedBy { if (it.field == SuggestedField.CHECK_NUMBER && it.confidence == 0.45) 1 else 0 }
     }
-    private companion object {
-        val DATE = Regex("\\b(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4}|\\d{2})\\b")
-        val DIGITS = Regex("\\b[0-9]{3,}\\b")
-        val NUMBER_LABEL = Regex("(?i)\\b(?:no\\.?|number|check|cheque)\\s*(?:no\\.?|number|#|:)|\\bno\\.?(?=\\s*[0-9])|رقم")
-        val ACCOUNT_LABEL = Regex("(?i)\\b(?:a/c|ac|acct|account|iban)\\b|حساب")
-        val MICR_MARKER = Regex("[\\u2446-\\u2448]|[=|<>]{2,}|[•·]{3,}")
-        val AMOUNT_LABEL = Regex("(?i)amount|total|jod|usd|eur|gbp|nis|ils|aed|sar|kwd|bhd|omr|مبلغ|[$€£]")
-        val LETTERS = Regex("[A-Za-z\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
-        val AMOUNT = Regex("(?<![0-9/.-])[0-9]+(?:[ ,][0-9]{3})*(?:[.,][0-9]+)?(?![0-9/.-])")
+    companion object {
+        private const val MAX_WHOLE_AMOUNT_DIGITS = 5
+        private const val EXPECTED_CHECK_DIGITS = 8
+        fun isPlausibleAmountToken(text: String): Boolean =
+            normalizeAmountToken(text).substringBefore('.').count(Char::isDigit) <= MAX_WHOLE_AMOUNT_DIGITS
+
+        private fun normalizeAmountToken(text: String): String {
+            val raw = normalizeDigits(text.trim()).replace('٫', '.').replace('٬', ',')
+            return if (raw.count { it == ',' } == 1 && '.' !in raw && raw.substringAfter(',').length in 1..2)
+                raw.replace(',', '.') else raw
+        }
+
+        private fun normalizeDigits(text: String): String = text.map { ch ->
+            if (ch in '٠'..'٩' || ch in '۰'..'۹') '0' + ch.digitToInt() else ch
+        }.joinToString("")
+
+        private val DAY_FIRST_BANK = Regex("(?i)arab\\s+bank|bank\\s+of\\s+palestine|البنك العربي|بنك فلسطين")
+        private val DATE = Regex("\\b(\\d{1,2})\\s*[/.-]\\s*(\\d{1,2})\\s*[/.-]\\s*(\\d{4}|\\d{2})\\b")
+        private val DIGITS = Regex("\\b[0-9]{3,}\\b")
+        private val NUMBER_LABEL = Regex("(?i)\\b(?:no\\.?|number|check|cheque)\\s*(?:no\\.?|number|#|:)|\\bno\\.?(?=\\s*[0-9])|رقم")
+        private val ACCOUNT_LABEL = Regex("(?i)\\b(?:a/c|ac|acct|account|iban|id|tel|phone)\\b|حساب|هوية|هاتف")
+        private val MICR_MARKER = Regex("[\\u2446-\\u2448]|[=|<>]{2,}|[•·]{3,}")
+        private val AMOUNT_LABEL = Regex("(?i)amount|total|jod|usd|eur|gbp|nis|ils|aed|sar|kwd|bhd|omr|مبلغ|[$€£]")
+        private val LETTERS = Regex("[A-Za-z\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
+        private val AMOUNT = Regex("(?<![0-9/.-])[0-9]+(?:[ ,٬][0-9]{3})*(?:[.,٫][0-9]+)?(?![0-9/.-])")
     }
 }

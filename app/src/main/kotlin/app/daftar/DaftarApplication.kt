@@ -6,6 +6,10 @@ import app.daftar.lock.AppLockController
 import app.daftar.work.ReminderCoordinator
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 @HiltAndroidApp
 class DaftarApplication : Application() {
@@ -19,6 +23,7 @@ class DaftarApplication : Application() {
     @Inject lateinit var dueChecks: app.daftar.work.DueCheckCoordinator
     @Inject lateinit var scheduledIncome: app.daftar.work.ScheduledIncomeCoordinator
     @Inject lateinit var restore: app.daftar.feature.backup.RestoreStartupGate
+    @Inject internal lateinit var automaticBackup: app.daftar.feature.backup.AutomaticBackupCoordinator
 
     override fun onCreate() {
         super.onCreate()
@@ -33,5 +38,10 @@ class DaftarApplication : Application() {
         dueChecks.start()
         scheduledIncome.start()
         reminders.start() // reminders are rebuilt from saved state on every start (02 §15)
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { automaticBackup.start() }.onFailure {
+                app.daftar.data.logging.SafeLog.w("AutomaticBackup", "SCHEDULE_SETUP_FAILED")
+            }
+        }
     }
 }

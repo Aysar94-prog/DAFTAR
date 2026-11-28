@@ -117,7 +117,7 @@ class CheckOpsTest {
     @Test fun draftsConfirmationDuplicatesAndOcrIsolation() = runBlocking {
         val id = draft(); assertEquals(emptyList<Long>() + listOf(0L,0L,0L,0L,0L), five())
         dao.insertSuggestion(CheckOcrSuggestionEntity(key(), id, "AMOUNT", "60000", 0.9, key(), 1))
-        for (f in listOf(CheckFields(), fields().copy(number = null), fields().copy(amount = null), fields().copy(dueDate = null),
+        for (f in listOf(CheckFields(), fields().copy(amount = null), fields().copy(dueDate = null),
             fields().copy(purpose = null), fields().copy(classification = null), fields(expense = true).copy(categoryId = null))) {
             assertTrue(ops.activateCheck(key(), id, 1, f) is Outcome.Err)
             assertEquals("DRAFT", dao.find(id)!!.status)
@@ -133,8 +133,32 @@ class CheckOpsTest {
         assertTrue(ops.activateCheck(key(), id, 1, fields()) is Outcome.Err)
         val unnumbered = draft()
         ops.activateCheck(key(), unnumbered, 1, fields().copy(number = null)).ok()
-        assertNull(dao.find(unnumbered)!!.checkNumber)
+        val beforeEdit = dao.find(unnumbered)!!
+        assertNull(beforeEdit.checkNumber)
+        assertEquals(Outcome.Err(OpError.Rule(DomainError.CheckRule(CheckFailure.DUPLICATE_NUMBER))),
+            ops.editOpenCheck(key(), unnumbered, beforeEdit.version, fields(), 0))
+        val editKey = key()
+        val edited = fields("00013", minor = 75_000).copy(bankName = "Bank", payee = "Payee", note = "Note", dueDate = today.plusDays(12))
+        ops.editOpenCheck(editKey, unnumbered, beforeEdit.version, edited, reminderOffsets = 1).ok()
+        assertTrue(ops.editOpenCheck(editKey, unnumbered, beforeEdit.version, edited, reminderOffsets = 1).ok().replayed)
+        assertEquals(beforeEdit.copy(checkNumber = "00013", bankName = "Bank", payee = "Payee", note = "Note",
+            version = beforeEdit.version + 1, amountMinor = 75_000, dueDate = today.plusDays(12).toString(),
+            dueRevision = beforeEdit.dueRevision + 1, reminderOffsets = 1),
+            dao.find(unnumbered))
+        assertEquals(today.plusDays(12).toString(), dao.dueDateChanges(unnumbered).single().newDate)
+        assertEquals(Outcome.Err(OpError.StaleVersion),
+            ops.editOpenCheck(key(), unnumbered, beforeEdit.version, fields("00014"), 0))
+        ops.deleteRecordedCheck(key(), unnumbered, beforeEdit.version + 1).ok()
+        assertNull(dao.find(unnumbered))
+        val replacement = draft()
+        ops.activateCheck(key(), replacement, 1, edited).ok()
+        assertEquals("00013", dao.find(replacement)?.checkNumber)
         assertEquals(listOf(0L,0L,0L,0L,0L), five())
+        ops.payCheckManually(key(), replacement, requireNotNull(dao.find(replacement)).version, today).ok()
+        val paid = requireNotNull(dao.find(replacement))
+        assertEquals(Outcome.Err(OpError.Rule(DomainError.InconsistentLink)),
+            ops.deleteRecordedCheck(key(), replacement, paid.version))
+        assertEquals("PAID", dao.find(replacement)?.status)
     }
 
     @Test fun ae04ae05ae14ae15LinksNeverChangeDebtOrMoney() = runBlocking {

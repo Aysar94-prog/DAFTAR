@@ -1,4 +1,4 @@
-﻿package app.daftar.feature.checks
+package app.daftar.feature.checks
 
 import app.daftar.designsystem.AccessibleSheetDragHandle
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -97,6 +97,7 @@ fun CheckMessageText(m: CheckMessage?) {
         CheckMessage.LINKED -> R.string.check_msg_linked
         CheckMessage.OVERLAP -> R.string.check_msg_overlap
         CheckMessage.TRANSITION -> R.string.check_msg_transition
+        CheckMessage.DUPLICATE -> R.string.check_duplicate_title
     }
     Text(stringResource(res), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("check_error_$m").semantics { liveRegion = LiveRegionMode.Polite })
 }
@@ -128,6 +129,9 @@ fun ChecksScreen(vm: ChecksViewModel, drafts: Boolean, onOpen: (CheckEntity) -> 
                         contentDescription = description; testTag = "check_row_${c.id}"; onClick { onOpen(c); true }
                     }) { Text(number); Text(amount); Text(listOfNotNull(status, c.dueDate).joinToString(" · ")) }
                     if (s.drafts) {
+                        TextButton(onClick = { onOpen(c) }, modifier = Modifier.testTag("check_edit_draft_${c.id}")) {
+                            Text(stringResource(R.string.action_edit))
+                        }
                         val missing = buildList {
                             if (c.amountMinor == null) add(stringResource(R.string.check_amount))
                             if (c.currency == null) add(stringResource(R.string.check_currency))
@@ -181,13 +185,16 @@ fun CheckFormScreen(vm: CheckFormViewModel, checkId: String?, onSaved: (CheckSav
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             TextButton(onClick = onClose, modifier = Modifier.testTag("check_form_close")) { Text(stringResource(R.string.action_close)) }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(if (s.repair) R.string.check_repair else R.string.check_manual), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                if (s.checkId == null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(when { s.repair -> R.string.check_repair; s.editing -> R.string.check_edit_details; else -> R.string.check_manual }),
+                    style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                if (s.checkId == null || s.editing) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedButton(onClick = { external.beforeExternalActivity(); pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        enabled = !s.importing, modifier = Modifier.testTag("check_pick_image")) { Text(stringResource(R.string.attach_photo)) }
+                        enabled = !s.importing && !s.busy && s.ocrStatus != "RUNNING", modifier = Modifier.testTag("check_pick_image")) {
+                        Text(stringResource(if (s.editing && s.imageDocumentId != null) R.string.check_replace_image else R.string.attach_photo))
+                    }
                     OutlinedButton(onClick = {
                         val target = CaptureTarget.create(context); pendingCapture = target; external.beforeExternalActivity(); camera.launch(target.uri)
-                    }, enabled = !s.importing, modifier = Modifier.testTag("check_capture")) { Text(stringResource(R.string.attach_camera)) }
+                    }, enabled = !s.importing && !s.busy && s.ocrStatus != "RUNNING", modifier = Modifier.testTag("check_capture")) { Text(stringResource(R.string.attach_camera)) }
                 }
                 if (s.importing) Text(stringResource(R.string.attach_importing), modifier = Modifier.testTag("check_importing"))
                 s.image?.let { bitmap ->
@@ -199,6 +206,7 @@ fun CheckFormScreen(vm: CheckFormViewModel, checkId: String?, onSaved: (CheckSav
                         })
                     if (!s.repair) {
                     Text(stringResource(R.string.check_ocr_latin))
+                    Text(stringResource(R.string.check_ocr_amount_cap))
                     Text(stringResource(when (s.ocrStatus) {
                         "RUNNING" -> R.string.check_ocr_running
                         "READY" -> R.string.check_ocr_ready
@@ -296,11 +304,12 @@ fun CheckFormScreen(vm: CheckFormViewModel, checkId: String?, onSaved: (CheckSav
                     Text(stringResource(if (CheckFeatures.immediatePayment) R.string.check_immediate_warning else R.string.check_msg_future), modifier = Modifier.testTag("check_date_warning"))
                 }
                 CheckMessageText(s.message)
-                if (s.checkId != null && !s.repair) TextButton(onClick = { deletion = true }, enabled = !s.busy && !s.finished && !s.importing,
+                if (s.checkId != null && !s.repair && !s.editing) TextButton(onClick = { deletion = true }, enabled = !s.busy && !s.finished && !s.importing,
                     modifier = Modifier.testTag("check_form_delete")) { Text(stringResource(R.string.check_delete_draft)) }
-                if (!s.repair) TextButton(onClick = vm::saveDraft, enabled = s.loaded && !s.busy && !s.finished && !s.importing, modifier = Modifier.testTag("check_save_draft")) { Text(stringResource(R.string.check_save_draft)) }
+                if (!s.repair && !s.editing) TextButton(onClick = vm::saveDraft, enabled = s.loaded && !s.busy && !s.finished && !s.importing, modifier = Modifier.testTag("check_save_draft")) { Text(stringResource(R.string.check_save_draft)) }
             }
-            PrimaryBottomButton(stringResource(if (s.repair) R.string.check_repair else R.string.check_confirm), { vm.confirm() }, enabled = s.loaded && s.canActivate && !s.busy && !s.finished && !s.importing, modifier = Modifier.testTag("check_confirm"))
+            PrimaryBottomButton(stringResource(when { s.repair -> R.string.check_repair; s.editing -> R.string.action_save; else -> R.string.check_confirm }),
+                { vm.confirm() }, enabled = s.loaded && s.canActivate && !s.busy && !s.finished && !s.importing, modifier = Modifier.testTag("check_confirm"))
         }
     }
     s.duplicateImport?.let {
@@ -342,6 +351,7 @@ fun CheckDetailScreen(vm: CheckDetailViewModel, checkId: String, onBack: () -> U
     var due by rememberSaveable { mutableStateOf(LocalDate.now().plusDays(1).toString()) }
     var picker by rememberSaveable { mutableStateOf(false) }
     var unlink by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleteVersion by rememberSaveable { mutableStateOf<Int?>(null) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp).testTag("screen_check_detail"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TextButton(onClick = onBack, modifier = Modifier.testTag("check_detail_back")) { Text(stringResource(R.string.action_back)) }
         val c = s.check ?: return@Column
@@ -355,6 +365,10 @@ fun CheckDetailScreen(vm: CheckDetailViewModel, checkId: String, onBack: () -> U
         c.payee?.let { Text(stringResource(R.string.check_payee_line, it)) }
         c.purpose?.let { raw -> CheckPurpose.entries.find { it.name == raw }?.let { Text(stringResource(R.string.check_purpose_line, stringResource(checkPurposeLabel(it)))) } }
         c.note?.let { Text(it) }
+        if (c.status in setOf("UPCOMING", "POSTPONED") && c.processingState == "NONE") {
+            OutlinedButton(onClick = onRepair, enabled = !s.busy,
+                modifier = Modifier.testTag("check_edit")) { Text(stringResource(R.string.action_edit)) }
+        }
         Text(stringResource(R.string.detail_documents, s.documentCount))
         val documents by androidx.compose.runtime.remember(checkId){vm.documents(checkId)}.collectAsStateWithLifecycle(emptyList())
         app.daftar.feature.documents.RecordDocumentLinks(documents,onDocument)
@@ -390,11 +404,37 @@ fun CheckDetailScreen(vm: CheckDetailViewModel, checkId: String, onBack: () -> U
             TextButton(onClick = onAddDebt, modifier = Modifier.testTag("check_return_create_debt")) { Text(stringResource(R.string.quick_debt)) }
             TextButton(onClick = onReplace, modifier = Modifier.testTag("check_return_replace")) { Text(stringResource(R.string.check_replacement)) }
         }
+        if (s.canDelete) {
+            TextButton(onClick = { deleteVersion = c.version }, enabled = !s.busy,
+                modifier = Modifier.testTag("check_delete_recorded")) { Text(stringResource(R.string.check_delete_recorded)) }
+        } else {
+            Text(stringResource(R.string.check_delete_has_history))
+        }
         CheckMessageText(s.message)
+    }
+    deleteVersion?.let { version ->
+        AlertDialog(
+            onDismissRequest = { if (!s.busy) deleteVersion = null },
+            title = { Text(stringResource(R.string.check_delete_recorded)) },
+            text = { Column {
+                Text(stringResource(R.string.check_delete_recorded_body))
+                CheckMessageText(s.message)
+            } },
+            confirmButton = {
+                TextButton(onClick = { vm.deleteCheck(version) { deleteVersion = null; onBack() } },
+                    enabled = !s.busy, modifier = Modifier.testTag("check_delete_recorded_confirm")) {
+                    Text(stringResource(R.string.check_delete_recorded))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteVersion = null }, enabled = !s.busy) { Text(stringResource(R.string.action_back)) }
+            },
+        )
     }
     action?.let { e -> AlertDialog(onDismissRequest = { action = null }, title = { Text(stringResource(when (e) { CheckEvent.POSTPONE -> R.string.check_postpone; CheckEvent.CANCEL -> R.string.check_cancel; else -> R.string.check_return })) },
         text = { Column {
             Text(stringResource(if (s.check?.status == "PAID") R.string.check_paid_reversal_warning else R.string.check_change_body))
+            if (e == CheckEvent.CANCEL) Text(stringResource(R.string.check_cancel_explanation))
             if (e == CheckEvent.POSTPONE) {
                 OutlinedTextField(due, { due = it }, label = { Text(stringResource(R.string.check_due)) }, modifier = Modifier.testTag("check_postpone_date"))
                 TextButton(onClick = { picker = true }, modifier = Modifier.testTag("check_postpone_picker")) { Text(stringResource(R.string.check_due)) }

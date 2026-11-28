@@ -5,11 +5,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Normal permission; required by the system BiometricPrompt used only with DEVICE_CREDENTIAL for PIN recovery (SCR-39). -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <!-- Optional OCR.space fallback; invoked only when the user enables it and local amount OCR fails. -->
+    <!-- Optional OCR.space fallback and opt-in email delivery of verified encrypted backups. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Auto Backup is disabled: the Keystore-encrypted data cannot be restored on another device
-         (ADR-013). Backup is the user-initiated encrypted export (ADR-019). -->
+         (ADR-013). Daftar backups are portable encrypted exports (ADR-019). -->
     <application
         android:name=".DaftarApplication"
         android:allowBackup="false"

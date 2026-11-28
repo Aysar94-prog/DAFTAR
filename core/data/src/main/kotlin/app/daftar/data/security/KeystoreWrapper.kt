@@ -131,5 +131,7 @@ class KeystoreWrapper {
         const val ALIAS_ATTACHMENTS_MASTER = "daftar.attachments.master.v1"
         const val ALIAS_PIN_HMAC = "daftar.pin.hmac.v1"
         const val ALIAS_OCR_SPACE_API = "daftar.ocr.space.api.v1"
+        const val ALIAS_AUTO_BACKUP = "daftar.backup.automatic.v1"
+        const val ALIAS_AUTO_BACKUP_MAIL = "daftar.backup.mail.v1"
     }
 }

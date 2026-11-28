@@ -119,7 +119,9 @@ interface CheckDao {
     @Insert suspend fun insertDocument(row: CheckDocumentEntity)
     @Insert suspend fun insertLink(row: DebtCheckLinkEntity)
     @Update suspend fun update(row: CheckEntity): Int
-    @Query("DELETE FROM check_instrument WHERE id = :id AND status = 'DRAFT'") suspend fun deleteDraft(id: String): Int
+    @Query("DELETE FROM check_instrument WHERE id = :id") suspend fun deleteCheck(id: String): Int
+    @Query("SELECT * FROM debt_check_link WHERE check_id = :id AND removed_at IS NULL AND link_type = 'COVERS'")
+    suspend fun coverageLinks(id: String): List<DebtCheckLinkEntity>
     @Query("SELECT COUNT(*) FROM debt_check_link WHERE check_id = :id") suspend fun linkHistoryCount(id: String): Int
     @Query("DELETE FROM check_document WHERE check_id = :id") suspend fun deleteDocumentLinks(id: String)
     @Query("DELETE FROM check_ocr_suggestion WHERE check_id = :id") suspend fun deleteSuggestions(id: String)
