@@ -372,6 +372,7 @@ fun DaftarApp(onExit: () -> Unit) {
                             TopLevelDestination.TRANSACTIONS -> TransactionsScreen(
                                 hiltViewModel(), onOpen = { go(Route.MovementDetail(it)) }, onOpenDeleted = { go(Route.DeletedMovements) },
                                 onOpenObligation = { go(Route.ObligationDetail(it)) }, onOpenCheck = { go(Route.CheckDetail(it)) }, onOpenDebt = { go(Route.DebtDetail(it)) }, onIncome = { go(Route.Schedules) },
+                                onEdit = { go(Route.EditMovement(it)) },
                             )
                             TopLevelDestination.UPCOMING -> UpcomingScreen(
                                 hiltViewModel(), permission, onOpen = { go(Route.ObligationDetail(it)) },

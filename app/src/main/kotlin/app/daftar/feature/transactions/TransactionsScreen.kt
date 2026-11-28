@@ -1,5 +1,6 @@
 ﻿package app.daftar.feature.transactions
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import app.daftar.R
 import app.daftar.data.db.CategoryEntity
 import app.daftar.data.db.MovementWithState
@@ -67,7 +69,13 @@ import kotlinx.coroutines.flow.update
 /** FR-TXN-09 filters. REVIEW = "other payment — review"; ASSUMED = auto-paid checks (from M04). */
 enum class TypeFilter { ALL, INCOME, EXPENSE, PRINCIPAL, REVIEW, ASSUMED }
 
-data class TxFilters(val type: TypeFilter = TypeFilter.ALL, val currency: Currency? = null, val query: String = "")
+enum class PeriodFilter { ALL, THIS_MONTH, LAST_30 }
+
+data class TxFilters(
+    val type: TypeFilter = TypeFilter.ALL, val currency: Currency? = null, val query: String = "",
+    val categoryId: String? = null, val period: PeriodFilter = PeriodFilter.ALL,
+    val minAmount: String = "", val maxAmount: String = "",
+)
 
 data class DayGroup(val date: String, val items: List<MovementWithState>, val totalsIn: List<Money>, val totalsOut: List<Money>)
 
@@ -83,7 +91,19 @@ data class TransactionsState(
 
 /** SCR-06 (M02-P03-T03): live movements grouped by day; reversed ones live in SCR-09. */
 @HiltViewModel
-class TransactionsViewModel @Inject constructor(graph: LedgerGraph) : ViewModel() {
+class TransactionsViewModel @Inject constructor(private val graph: LedgerGraph) : ViewModel() {
+    private val deleteFailed = MutableStateFlow(false)
+    val deleteFailedState: StateFlow<Boolean> = deleteFailed
+    fun dismissDeleteFailed() { deleteFailed.value = false }
+    fun delete(m: MovementWithState) {
+        viewModelScope.launch {
+            when (graph.ops.reverseMovement("UI:${java.util.UUID.randomUUID()}", m.id, m.version)) {
+                is app.daftar.domain.Outcome.Ok -> Unit
+                is app.daftar.domain.Outcome.Err -> deleteFailed.value = true
+            }
+        }
+    }
+
 
     private val filters = MutableStateFlow(TxFilters())
 
@@ -118,6 +138,10 @@ class TransactionsViewModel @Inject constructor(graph: LedgerGraph) : ViewModel(
     fun setType(type: TypeFilter) = filters.update { it.copy(type = type) }
     fun setCurrency(currency: Currency?) = filters.update { it.copy(currency = currency) }
     fun setQuery(query: String) = filters.update { it.copy(query = query) }
+    fun setCategory(id: String?) = filters.update { it.copy(categoryId = id) }
+    fun setPeriod(p: PeriodFilter) = filters.update { it.copy(period = p) }
+    fun setMin(v: String) = filters.update { it.copy(minAmount = v) }
+    fun setMax(v: String) = filters.update { it.copy(maxAmount = v) }
 
     companion object {
         fun matches(m: MovementWithState, f: TxFilters, categories: Map<String, CategoryEntity>): Boolean {
@@ -134,7 +158,19 @@ class TransactionsViewModel @Inject constructor(graph: LedgerGraph) : ViewModel(
             val q = f.query.trim()
             val queryOk = q.isEmpty() || (m.note?.contains(q, ignoreCase = true) == true) ||
                 (m.categoryId?.let { categories[it]?.customName?.contains(q, ignoreCase = true) } == true)
-            return typeOk && currencyOk && queryOk
+            val categoryOk = f.categoryId == null || m.categoryId == f.categoryId
+            val periodOk = when (f.period) {
+                PeriodFilter.ALL -> true
+                PeriodFilter.THIS_MONTH -> m.effectiveDate.startsWith(java.time.YearMonth.now().toString())
+                PeriodFilter.LAST_30 -> runCatching { java.time.LocalDate.parse(m.effectiveDate) >= java.time.LocalDate.now().minusDays(30) }.getOrDefault(true)
+            }
+            val scale = Currency.fromCode(m.currency)?.scale ?: 2
+            val unit = java.math.BigDecimal.TEN.pow(scale)
+            val major = java.math.BigDecimal(m.amountMinor).divide(unit)
+            val min = f.minAmount.trim().toBigDecimalOrNull()
+            val max = f.maxAmount.trim().toBigDecimalOrNull()
+            val amountOk = (min == null || major >= min) && (max == null || major <= max)
+            return typeOk && currencyOk && queryOk && categoryOk && periodOk && amountOk
         }
 
         /** Daily totals per currency (never mixed, DR-11). */
@@ -156,8 +192,11 @@ fun TransactionsScreen(
     onOpenDeleted: () -> Unit,
     onOpenObligation: (String) -> Unit = {},
     onOpenCheck: (String) -> Unit = {}, onOpenDebt: (String) -> Unit = {}, onIncome: (String) -> Unit = {},
+    onEdit: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var toDelete by remember { mutableStateOf<MovementWithState?>(null) }
+    val deleteFailed by viewModel.deleteFailedState.collectAsStateWithLifecycle()
     var view by rememberSaveable { mutableStateOf(TransactionsView.LIST) }
     Column(Modifier.fillMaxSize().testTag("screen_TRANSACTIONS")) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -199,6 +238,34 @@ fun TransactionsScreen(
                     modifier = Modifier.heightIn(min = 48.dp))
             }
         }
+        var moreFilters by rememberSaveable { mutableStateOf(false) }
+        TextButton(onClick = { moreFilters = !moreFilters }, modifier = Modifier.padding(horizontal = 8.dp).testTag("tx_more_filters")) {
+            Text(stringResource(R.string.tx_more_filters))
+        }
+        if (moreFilters) Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                PeriodFilter.entries.forEach { p ->
+                    FilterChip(selected = state.filters.period == p, onClick = { viewModel.setPeriod(p) },
+                        label = { Text(stringResource(when (p) { PeriodFilter.ALL -> R.string.period_all; PeriodFilter.THIS_MONTH -> R.string.period_month; PeriodFilter.LAST_30 -> R.string.period_30 })) },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("period_${p.name}"))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = state.filters.minAmount, onValueChange = viewModel::setMin, singleLine = true,
+                    label = { Text(stringResource(R.string.amount_min)) }, modifier = Modifier.weight(1f).testTag("tx_min"),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+                OutlinedTextField(value = state.filters.maxAmount, onValueChange = viewModel::setMax, singleLine = true,
+                    label = { Text(stringResource(R.string.amount_max)) }, modifier = Modifier.weight(1f).testTag("tx_max"),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                state.categories.values.filter { it.archivedAt == null && it.mergedIntoId == null }.sortedBy { it.sortOrder }.forEach { cat ->
+                    FilterChip(selected = state.filters.categoryId == cat.id,
+                        onClick = { viewModel.setCategory(if (state.filters.categoryId == cat.id) null else cat.id) },
+                        label = { Text(categoryName(cat)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("cat_filter_${cat.id}"))
+                }
+            }
+        }
         when {
             state.loading -> Unit
             state.totalLive == 0 && state.scheduledIncome.isEmpty() -> EmptyState(stringResource(R.string.tx_empty), null, null)
@@ -223,11 +290,27 @@ fun TransactionsScreen(
                 }
                 state.days.forEach { day ->
                     item(key = "day_${day.date}", contentType = "day_header") { DayHeader(day) }
-                    items(day.items, key = { it.id }, contentType = { "movement" }) { m -> MovementRow(m, state.categories, onOpen) }
+                    items(day.items, key = { it.id }, contentType = { "movement" }) { m ->
+                        SwipeMovementRow(m, state.categories, onOpen, onEdit) { toDelete = m }
+                    }
                 }
             }
         }
     }
+    toDelete?.let { m ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text(stringResource(R.string.delete_title)) },
+            text = { Text(stringResource(R.string.delete_body)) },
+            confirmButton = { TextButton(onClick = { viewModel.delete(m); toDelete = null }, modifier = Modifier.testTag("tx_swipe_confirm_delete")) { Text(stringResource(R.string.action_delete)) } },
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    if (deleteFailed) androidx.compose.material3.AlertDialog(
+        onDismissRequest = viewModel::dismissDeleteFailed,
+        text = { Text(stringResource(R.string.tx_delete_failed)) },
+        confirmButton = { TextButton(onClick = viewModel::dismissDeleteFailed) { Text(stringResource(R.string.action_ok)) } },
+    )
 }
 
 @Composable
@@ -276,4 +359,36 @@ private fun TypeFilter.label(): Int = when (this) {
     TypeFilter.PRINCIPAL -> R.string.filter_principal
     TypeFilter.REVIEW -> R.string.filter_review
     TypeFilter.ASSUMED -> R.string.badge_assumed
+}
+
+@Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+private fun SwipeMovementRow(
+    m: MovementWithState, categories: Map<String, CategoryEntity>, onOpen: (String) -> Unit,
+    onEdit: (String) -> Unit, onDelete: () -> Unit,
+) {
+    val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(confirmValueChange = { value ->
+        when (value) {
+            androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd -> onEdit(m.id)
+            androidx.compose.material3.SwipeToDismissBoxValue.EndToStart -> onDelete()
+            else -> Unit
+        }
+        false // the row always snaps back; edit opens a screen, delete asks first
+    })
+    androidx.compose.material3.SwipeToDismissBox(
+        state = dismiss,
+        modifier = Modifier.testTag("tx_swipe_${m.id}"),
+        backgroundContent = {
+            val toEdit = dismiss.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd
+            Row(
+                Modifier.fillMaxSize()
+                    .background(if (toEdit) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = if (toEdit) Arrangement.Start else Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) { Text(stringResource(if (toEdit) R.string.action_edit else R.string.action_delete), style = MaterialTheme.typography.titleMedium) }
+        },
+    ) {
+        androidx.compose.material3.Surface { MovementRow(m, categories, onOpen) }
+    }
 }

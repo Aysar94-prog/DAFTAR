@@ -4,4 +4,11 @@
     <string name="check_days_left">باقي %1$d يوم</string>
     <string name="check_overdue_days">متأخر %1$d يوم</string>
     <string name="check_due_today">اليوم</string>
+    <string name="tx_more_filters">فلاتر أكثر (فئة، تاريخ، مبلغ)</string>
+    <string name="period_all">كل الوقت</string>
+    <string name="period_month">هذا الشهر</string>
+    <string name="period_30">آخر 30 يوم</string>
+    <string name="amount_min">من مبلغ</string>
+    <string name="amount_max">إلى مبلغ</string>
+    <string name="tx_delete_failed">ما بنقدر نحذف هذي الحركة لأنها مرتبطة بدين أو شيك. افتحها وعدّل من هناك.</string>
 </resources>
