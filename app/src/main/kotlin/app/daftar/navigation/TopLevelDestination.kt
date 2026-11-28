@@ -1,18 +1,23 @@
 package app.daftar.navigation
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CompareArrows
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.daftar.R
 
 /**
  * The five bottom-bar tabs, in reading order (rightmost first in RTL) — 05 §4.
- * Icons are temporary platform drawables (non-directional); the final icon set comes with the
- * screen designs, and any directional icon must be autoMirrored.
+ * Material icons; any directional icon must be autoMirrored.
  */
-enum class TopLevelDestination(@StringRes val labelRes: Int, @DrawableRes val iconRes: Int) {
-    HOME(R.string.tab_home, android.R.drawable.ic_menu_today),
-    TRANSACTIONS(R.string.tab_transactions, android.R.drawable.ic_menu_recent_history),
-    UPCOMING(R.string.tab_upcoming, android.R.drawable.ic_menu_agenda),
-    DEBTS(R.string.tab_debts, android.R.drawable.ic_menu_sort_by_size),
-    DOCUMENTS(R.string.tab_documents, android.R.drawable.ic_menu_gallery),
+enum class TopLevelDestination(@StringRes val labelRes: Int, val icon: ImageVector) {
+    HOME(R.string.tab_home, Icons.Filled.Home),
+    TRANSACTIONS(R.string.tab_transactions, Icons.Filled.Receipt),
+    UPCOMING(R.string.tab_upcoming, Icons.Filled.DateRange),
+    DEBTS(R.string.tab_debts, Icons.Filled.CompareArrows),
+    DOCUMENTS(R.string.tab_documents, Icons.Filled.Description),
 }
