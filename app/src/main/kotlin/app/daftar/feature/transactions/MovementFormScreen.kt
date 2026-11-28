@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -153,10 +154,11 @@ fun MovementFormScreen(
                     textStyle = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 34.sp),
                     isError = state.amountError != null,
                     supportingText = { state.amountError?.let { Text(amountErrorText(it)) } },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, showKeyboardOnFocus = showSoftwareKeyboard),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, showKeyboardOnFocus = showSoftwareKeyboard && state.editingId != null),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().focusRequester(amountFocus).testTag("amount_field"),
                 )
+                if (state.editingId == null && showSoftwareKeyboard) AmountNumpad(state.amountText, viewModel::setAmount)
                 if (state.direction == Direction.IN && state.editingId == null) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text(stringResource(R.string.form_schedule_income), modifier = Modifier.weight(1f))
@@ -289,3 +291,30 @@ private fun FormMessages(state: MovementFormState) {
     }
 }
 
+
+
+/** Big on-screen numpad for quick add: amount first, no system keyboard. Always left-to-right, Western digits. */
+@Composable
+private fun AmountNumpad(text: String, onChange: (String) -> Unit) {
+    val keys = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf(".", "0", "⌫"))
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+        Column(Modifier.fillMaxWidth().testTag("amount_numpad"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            keys.forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { k ->
+                        androidx.compose.material3.FilledTonalButton(
+                            onClick = {
+                                when (k) {
+                                    "⌫" -> onChange(text.dropLast(1))
+                                    "." -> if ('.' !in text) onChange(if (text.isEmpty()) "0." else "$text.")
+                                    else -> onChange(text + k)
+                                }
+                            },
+                            modifier = Modifier.weight(1f).heightIn(min = 60.dp).testTag("numpad_$k"),
+                        ) { Text(k, fontSize = 26.sp, fontWeight = FontWeight.SemiBold) }
+                    }
+                }
+            }
+        }
+    }
+}
